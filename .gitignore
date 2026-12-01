@@ -43,3 +43,34 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.gradle/
+/android/.kotlin/
+/android/local.properties
+**/build/
+**/ios/Pods/
+**/ios/DerivedData/
+
+# Node.js & Backend build artifacts
+**/node_modules/
+**/dist/
+
+# Environment variables, secrets & runtime stores
+.env
+.env.*
+!.env.example
+**/*.pem
+**/*.p8
+**/*.p12
+**/*.key
+**/*.mobileprovision
+**/AuthKey_*.p8
+**/serviceAccount*.json
+**/google-services.json
+**/GoogleService-Info.plist
+lib/modules/admin/backend/data_store.json
+lib/modules/admin/backend/uploads/
+
+# Signing keys & keystores
+**/key.properties
+**/*.jks
+**/*.keystore

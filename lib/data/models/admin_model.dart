@@ -1,0 +1,668 @@
+import '../../core/widgets/country_flag.dart';
+
+class AdminUserActivityItem {
+  final String userId;
+  final String userName;
+  final String email;
+  final String mobileNumber;
+  final String registrationDate;
+  final String lastLoginDateTime;
+  final DateTime lastLoginTimestamp;
+  final String accountStatus;
+
+  const AdminUserActivityItem({
+    required this.userId,
+    required this.userName,
+    required this.email,
+    required this.mobileNumber,
+    required this.registrationDate,
+    required this.lastLoginDateTime,
+    required this.lastLoginTimestamp,
+    this.accountStatus = 'Active',
+  });
+
+  factory AdminUserActivityItem.fromJson(Map<String, dynamic> json) {
+    return AdminUserActivityItem(
+      userId: json['user_id'] as String? ?? json['userId'] as String? ?? '',
+      userName: json['user_name'] as String? ?? json['userName'] as String? ?? json['name'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      mobileNumber: json['mobile_number'] as String? ?? json['mobileNumber'] as String? ?? json['phone'] as String? ?? '',
+      registrationDate: json['registration_date'] as String? ?? json['registrationDate'] as String? ?? '',
+      lastLoginDateTime: json['last_login_date_time'] as String? ?? json['lastLoginDateTime'] as String? ?? '',
+      lastLoginTimestamp: json['last_login_timestamp'] != null
+          ? DateTime.tryParse(json['last_login_timestamp'] as String) ?? DateTime.now()
+          : (json['lastLoginTimestamp'] != null
+              ? DateTime.tryParse(json['lastLoginTimestamp'] as String) ?? DateTime.now()
+              : DateTime.now()),
+      accountStatus: json['account_status'] as String? ?? json['accountStatus'] as String? ?? json['status'] as String? ?? 'Active',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'user_id': userId,
+        'userId': userId,
+        'user_name': userName,
+        'userName': userName,
+        'email': email,
+        'mobile_number': mobileNumber,
+        'mobileNumber': mobileNumber,
+        'registration_date': registrationDate,
+        'registrationDate': registrationDate,
+        'last_login_date_time': lastLoginDateTime,
+        'lastLoginDateTime': lastLoginDateTime,
+        'last_login_timestamp': lastLoginTimestamp.toIso8601String(),
+        'lastLoginTimestamp': lastLoginTimestamp.toIso8601String(),
+        'account_status': accountStatus,
+        'accountStatus': accountStatus,
+      };
+}
+
+class AdminDashboardData {
+  // Simplified user-centric dashboard metrics
+  final int totalRegisteredUsers;
+  final int todayLoggedInUsers;
+  final int newRegistrationsToday;
+  final int recentActiveUsers;
+  final List<AdminUserActivityItem> userActivities;
+
+  // Legacy/compatibility fields
+  final int totalCountries;
+  final int publishedPredictions;
+  final int vipUpdates;
+  final int resultsAdded;
+  final List<AdminActivityItem> recentActivities;
+  final List<AdminCountrySummary> countrySummaries;
+  final bool mobileAppConnected;
+
+  const AdminDashboardData({
+    this.totalRegisteredUsers = 0,
+    this.todayLoggedInUsers = 0,
+    this.newRegistrationsToday = 0,
+    this.recentActiveUsers = 0,
+    this.userActivities = const [],
+    this.totalCountries = 3,
+    this.publishedPredictions = 0,
+    this.vipUpdates = 0,
+    this.resultsAdded = 0,
+    this.recentActivities = const [],
+    this.countrySummaries = const [],
+    this.mobileAppConnected = true,
+  });
+
+  factory AdminDashboardData.fromJson(Map<String, dynamic> json) {
+    return AdminDashboardData(
+      totalRegisteredUsers: json['total_registered_users'] as int? ?? json['totalRegisteredUsers'] as int? ?? 0,
+      todayLoggedInUsers: json['today_logged_in_users'] as int? ?? json['todayLoggedInUsers'] as int? ?? 0,
+      newRegistrationsToday: json['new_registrations_today'] as int? ?? json['newRegistrationsToday'] as int? ?? 0,
+      recentActiveUsers: json['recent_active_users'] as int? ?? json['recentActiveUsers'] as int? ?? 0,
+      userActivities: (json['user_activities'] as List<dynamic>? ?? json['userActivities'] as List<dynamic>? ?? [])
+          .map((e) => AdminUserActivityItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      totalCountries: json['total_countries'] as int? ?? json['totalCountries'] as int? ?? 3,
+      publishedPredictions: json['published_predictions'] as int? ?? json['publishedPredictions'] as int? ?? 0,
+      vipUpdates: json['vip_updates'] as int? ?? json['vipUpdates'] as int? ?? 0,
+      resultsAdded: json['results_added'] as int? ?? json['resultsAdded'] as int? ?? 0,
+      recentActivities: (json['recent_activities'] as List<dynamic>? ?? json['recentActivities'] as List<dynamic>? ?? [])
+          .map((e) => AdminActivityItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      countrySummaries: (json['country_summaries'] as List<dynamic>? ?? json['countrySummaries'] as List<dynamic>? ?? [])
+          .map((e) => AdminCountrySummary.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      mobileAppConnected: json['mobile_app_connected'] as bool? ?? json['mobileAppConnected'] as bool? ?? true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'total_registered_users': totalRegisteredUsers,
+        'today_logged_in_users': todayLoggedInUsers,
+        'new_registrations_today': newRegistrationsToday,
+        'recent_active_users': recentActiveUsers,
+        'user_activities': userActivities.map((e) => e.toJson()).toList(),
+        'total_countries': totalCountries,
+        'published_predictions': publishedPredictions,
+        'vip_updates': vipUpdates,
+        'results_added': resultsAdded,
+        'recent_activities': recentActivities.map((e) => e.toJson()).toList(),
+        'country_summaries': countrySummaries.map((e) => e.toJson()).toList(),
+        'mobile_app_connected': mobileAppConnected,
+      };
+}
+
+class AdminActivityItem {
+  final String id;
+  final String time;
+  final String activity;
+  final String country;
+  final CountryType? countryType;
+  final String by;
+
+  const AdminActivityItem({
+    required this.id,
+    required this.time,
+    required this.activity,
+    required this.country,
+    this.countryType,
+    required this.by,
+  });
+
+  factory AdminActivityItem.fromJson(Map<String, dynamic> json) {
+    CountryType? type;
+    final c = (json['country'] as String? ?? '').toLowerCase();
+    if (c.contains('malaysia')) {
+      type = CountryType.malaysia;
+    } else if (c.contains('singapore')) {
+      type = CountryType.singapore;
+    } else if (c.contains('india')) {
+      type = CountryType.india;
+    }
+
+    return AdminActivityItem(
+      id: json['id'] as String? ?? '',
+      time: json['time'] as String? ?? '',
+      activity: json['activity'] as String? ?? '',
+      country: json['country'] as String? ?? '',
+      countryType: type,
+      by: json['by'] as String? ?? 'Admin',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'time': time,
+        'activity': activity,
+        'country': country,
+        'by': by,
+      };
+}
+
+class AdminCountrySummary {
+  final String country;
+  final CountryType countryType;
+  final int predictionsCount;
+  final int vipCount;
+  final int resultsCount;
+
+  const AdminCountrySummary({
+    required this.country,
+    required this.countryType,
+    required this.predictionsCount,
+    required this.vipCount,
+    required this.resultsCount,
+  });
+
+  factory AdminCountrySummary.fromJson(Map<String, dynamic> json) {
+    CountryType type = CountryType.malaysia;
+    final c = (json['country'] as String? ?? '').toLowerCase();
+    if (c.contains('singapore')) {
+      type = CountryType.singapore;
+    } else if (c.contains('india')) {
+      type = CountryType.india;
+    }
+
+    return AdminCountrySummary(
+      country: json['country'] as String? ?? 'Malaysia',
+      countryType: type,
+      predictionsCount: json['predictions_count'] as int? ?? 0,
+      vipCount: json['vip_count'] as int? ?? 0,
+      resultsCount: json['results_count'] as int? ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'country': country,
+        'predictions_count': predictionsCount,
+        'vip_count': vipCount,
+        'results_count': resultsCount,
+      };
+}
+
+class AdminVipItem {
+  final String id;
+  final String country;
+  final CountryType countryType;
+  final String provider;
+  final String? segment;
+  final String date;
+  final List<String> numbers;
+  final String status; // 'Published' or 'Draft'
+  final String type; // '3D' or '4D' or 'Focus' or 'VIP'
+  final String? todayFocus;
+  final String? allBoard;
+  final String? abc;
+  final String? abAcBc;
+  final String? d4;
+
+  const AdminVipItem({
+    required this.id,
+    required this.country,
+    required this.countryType,
+    required this.provider,
+    this.segment,
+    required this.date,
+    required this.numbers,
+    required this.status,
+    this.type = '4D',
+    this.todayFocus,
+    this.allBoard,
+    this.abc,
+    this.abAcBc,
+    this.d4,
+  });
+
+  String get focusDisplay {
+    if (country.toLowerCase().contains('india') || allBoard != null || abc != null) {
+      final parts = <String>[];
+      if (allBoard != null && allBoard!.isNotEmpty) parts.add('All: $allBoard');
+      if (abc != null && abc!.isNotEmpty) parts.add('ABC: $abc');
+      if (abAcBc != null && abAcBc!.isNotEmpty) parts.add('Pairs: $abAcBc');
+      if (d4 != null && d4!.isNotEmpty) parts.add('4D: $d4');
+      if (parts.isNotEmpty) return parts.join(' | ');
+    }
+    return todayFocus ?? (numbers.isNotEmpty ? numbers.first : '9087');
+  }
+
+  AdminVipItem copyWith({
+    String? id,
+    String? country,
+    CountryType? countryType,
+    String? provider,
+    String? segment,
+    String? date,
+    List<String>? numbers,
+    String? status,
+    String? type,
+    String? todayFocus,
+    String? allBoard,
+    String? abc,
+    String? abAcBc,
+    String? d4,
+  }) {
+    return AdminVipItem(
+      id: id ?? this.id,
+      country: country ?? this.country,
+      countryType: countryType ?? this.countryType,
+      provider: provider ?? this.provider,
+      segment: segment ?? this.segment,
+      date: date ?? this.date,
+      numbers: numbers ?? this.numbers,
+      status: status ?? this.status,
+      type: type ?? this.type,
+      todayFocus: todayFocus ?? this.todayFocus,
+      allBoard: allBoard ?? this.allBoard,
+      abc: abc ?? this.abc,
+      abAcBc: abAcBc ?? this.abAcBc,
+      d4: d4 ?? this.d4,
+    );
+  }
+
+  factory AdminVipItem.fromJson(Map<String, dynamic> json) {
+    CountryType type = CountryType.malaysia;
+    final c = (json['country'] as String? ?? '').toLowerCase();
+    if (c.contains('singapore')) {
+      type = CountryType.singapore;
+    } else if (c.contains('india')) {
+      type = CountryType.india;
+    }
+
+    return AdminVipItem(
+      id: json['id'] as String? ?? '',
+      country: json['country'] as String? ?? 'Malaysia',
+      countryType: type,
+      provider: json['provider'] as String? ?? 'Magnum / Sports Toto / MPT',
+      segment: json['segment'] as String?,
+      date: json['date'] as String? ?? '24 Nov 2026',
+      numbers: (json['numbers'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
+      status: json['status'] as String? ?? 'Published',
+      type: json['type'] as String? ?? '4D',
+      todayFocus: json['todayFocus'] as String?,
+      allBoard: json['allBoard'] as String?,
+      abc: json['abc'] as String?,
+      abAcBc: json['abAcBc'] as String?,
+      d4: json['d4'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'country': country,
+        'provider': provider,
+        'segment': segment,
+        'date': date,
+        'numbers': numbers,
+        'status': status,
+        'type': type,
+        'todayFocus': todayFocus,
+        'allBoard': allBoard,
+        'abc': abc,
+        'abAcBc': abAcBc,
+        'd4': d4,
+      };
+}
+
+class AdminResultProofItem {
+  final String id;
+  final String country;
+  final CountryType countryType;
+  final String provider;
+  final String? segment;
+  final String drawDate;
+  final String firstPrize;
+  final String secondPrize;
+  final String thirdPrize;
+  final String? proofUrl;
+  final String? documentName;
+  final String caption;
+  final String status; // 'Published' or 'Draft'
+  final String type; // '4D' or '3D'
+
+  const AdminResultProofItem({
+    required this.id,
+    required this.country,
+    required this.countryType,
+    required this.provider,
+    this.segment,
+    required this.drawDate,
+    required this.firstPrize,
+    required this.secondPrize,
+    required this.thirdPrize,
+    this.proofUrl,
+    this.documentName,
+    required this.caption,
+    required this.status,
+    this.type = '4D',
+  });
+
+  AdminResultProofItem copyWith({
+    String? id,
+    String? country,
+    CountryType? countryType,
+    String? provider,
+    String? segment,
+    String? drawDate,
+    String? firstPrize,
+    String? secondPrize,
+    String? thirdPrize,
+    String? proofUrl,
+    String? documentName,
+    String? caption,
+    String? status,
+    String? type,
+  }) {
+    return AdminResultProofItem(
+      id: id ?? this.id,
+      country: country ?? this.country,
+      countryType: countryType ?? this.countryType,
+      provider: provider ?? this.provider,
+      segment: segment ?? this.segment,
+      drawDate: drawDate ?? this.drawDate,
+      firstPrize: firstPrize ?? this.firstPrize,
+      secondPrize: secondPrize ?? this.secondPrize,
+      thirdPrize: thirdPrize ?? this.thirdPrize,
+      proofUrl: proofUrl ?? this.proofUrl,
+      documentName: documentName ?? this.documentName,
+      caption: caption ?? this.caption,
+      status: status ?? this.status,
+      type: type ?? this.type,
+    );
+  }
+
+  factory AdminResultProofItem.fromJson(Map<String, dynamic> json) {
+    CountryType type = CountryType.malaysia;
+    final c = (json['country'] as String? ?? '').toLowerCase();
+    if (c.contains('singapore')) {
+      type = CountryType.singapore;
+    } else if (c.contains('india')) {
+      type = CountryType.india;
+    }
+
+    return AdminResultProofItem(
+      id: json['id'] as String? ?? '',
+      country: json['country'] as String? ?? 'Malaysia',
+      countryType: type,
+      provider: json['provider'] as String? ?? 'Magnum / Sports Toto / MPT',
+      segment: json['segment'] as String?,
+      drawDate: json['draw_date'] as String? ?? '24 Nov 2026',
+      firstPrize: json['first_prize'] as String? ?? '',
+      secondPrize: json['second_prize'] as String? ?? '',
+      thirdPrize: json['third_prize'] as String? ?? '',
+      proofUrl: json['proof_url'] as String?,
+      documentName: json['document_name'] as String?,
+      caption: json['caption'] as String? ?? '',
+      status: json['status'] as String? ?? 'Published',
+      type: json['type'] as String? ?? '4D',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'country': country,
+        'provider': provider,
+        'segment': segment,
+        'draw_date': drawDate,
+        'first_prize': firstPrize,
+        'second_prize': secondPrize,
+        'third_prize': thirdPrize,
+        'proof_url': proofUrl,
+        'document_name': documentName,
+        'caption': caption,
+        'status': status,
+        'type': type,
+      };
+}
+
+class AdminNotificationItem {
+  final String id;
+  final String title;
+  final String message;
+  final String audience;
+  final String scheduledAt;
+  final String sentAt;
+  final String status; // 'Sent' or 'Scheduled'
+
+  const AdminNotificationItem({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.audience,
+    required this.scheduledAt,
+    required this.sentAt,
+    required this.status,
+  });
+
+  AdminNotificationItem copyWith({
+    String? id,
+    String? title,
+    String? message,
+    String? audience,
+    String? scheduledAt,
+    String? sentAt,
+    String? status,
+  }) {
+    return AdminNotificationItem(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      message: message ?? this.message,
+      audience: audience ?? this.audience,
+      scheduledAt: scheduledAt ?? this.scheduledAt,
+      sentAt: sentAt ?? this.sentAt,
+      status: status ?? this.status,
+    );
+  }
+
+  factory AdminNotificationItem.fromJson(Map<String, dynamic> json) {
+    return AdminNotificationItem(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      message: json['message'] as String? ?? '',
+      audience: json['audience'] as String? ?? 'All Countries',
+      scheduledAt: json['scheduled_at'] as String? ?? '—',
+      sentAt: json['sent_at'] as String? ?? '—',
+      status: json['status'] as String? ?? 'Sent',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'message': message,
+        'audience': audience,
+        'scheduled_at': scheduledAt,
+        'sent_at': sentAt,
+        'status': status,
+      };
+}
+
+class AdminAppContentItem {
+  final String id;
+  final String contentType; // 'welcome', 'about_us', 'terms', 'privacy'
+  final String title;
+  final String content;
+  final String? logoUrl;
+  final String updatedAt;
+
+  const AdminAppContentItem({
+    required this.id,
+    required this.contentType,
+    required this.title,
+    required this.content,
+    this.logoUrl,
+    required this.updatedAt,
+  });
+
+  AdminAppContentItem copyWith({
+    String? id,
+    String? contentType,
+    String? title,
+    String? content,
+    String? logoUrl,
+    String? updatedAt,
+  }) {
+    return AdminAppContentItem(
+      id: id ?? this.id,
+      contentType: contentType ?? this.contentType,
+      title: title ?? this.title,
+      content: content ?? this.content,
+      logoUrl: logoUrl ?? this.logoUrl,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  factory AdminAppContentItem.fromJson(Map<String, dynamic> json) {
+    return AdminAppContentItem(
+      id: json['id'] as String? ?? '',
+      contentType: (json['content_type'] ?? json['contentType']) as String? ?? 'about_us',
+      title: json['title'] as String? ?? '',
+      content: json['content'] as String? ?? '',
+      logoUrl: (json['logo_url'] ?? json['logoUrl']) as String?,
+      updatedAt: (json['updated_at'] ?? json['updatedAt']) as String? ?? '24 Nov 2026',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'contentType': contentType,
+        'content_type': contentType,
+        'title': title,
+        'content': content,
+        'logoUrl': logoUrl,
+        'logo_url': logoUrl,
+        'updatedAt': updatedAt,
+        'updated_at': updatedAt,
+      };
+}
+
+class AdminRoleItem {
+  final String id;
+  final String roleName;
+  final String description;
+  final bool isActive;
+
+  const AdminRoleItem({
+    required this.id,
+    required this.roleName,
+    required this.description,
+    required this.isActive,
+  });
+
+  AdminRoleItem copyWith({
+    String? id,
+    String? roleName,
+    String? description,
+    bool? isActive,
+  }) {
+    return AdminRoleItem(
+      id: id ?? this.id,
+      roleName: roleName ?? this.roleName,
+      description: description ?? this.description,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+
+  factory AdminRoleItem.fromJson(Map<String, dynamic> json) {
+    return AdminRoleItem(
+      id: json['id'] as String? ?? '',
+      roleName: json['role_name'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      isActive: json['is_active'] as bool? ?? true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'role_name': roleName,
+        'description': description,
+        'is_active': isActive,
+      };
+}
+
+class AdminSettingsModel {
+  final String adminName;
+  final String adminEmail;
+  final String supportEmail;
+  final bool maintenanceMode;
+  final List<AdminRoleItem> roles;
+
+  const AdminSettingsModel({
+    required this.adminName,
+    required this.adminEmail,
+    required this.supportEmail,
+    required this.maintenanceMode,
+    required this.roles,
+  });
+
+  AdminSettingsModel copyWith({
+    String? adminName,
+    String? adminEmail,
+    String? supportEmail,
+    bool? maintenanceMode,
+    List<AdminRoleItem>? roles,
+  }) {
+    return AdminSettingsModel(
+      adminName: adminName ?? this.adminName,
+      adminEmail: adminEmail ?? this.adminEmail,
+      supportEmail: supportEmail ?? this.supportEmail,
+      maintenanceMode: maintenanceMode ?? this.maintenanceMode,
+      roles: roles ?? this.roles,
+    );
+  }
+
+  factory AdminSettingsModel.fromJson(Map<String, dynamic> json) {
+    return AdminSettingsModel(
+      adminName: json['admin_name'] as String? ?? 'Admin',
+      adminEmail: json['admin_email'] as String? ?? 'admin@vbr.com',
+      supportEmail: json['support_email'] as String? ?? 'support@vbr.com',
+      maintenanceMode: json['maintenance_mode'] as bool? ?? false,
+      roles: (json['roles'] as List<dynamic>? ?? [])
+          .map((e) => AdminRoleItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'admin_name': adminName,
+        'admin_email': adminEmail,
+        'support_email': supportEmail,
+        'maintenance_mode': maintenanceMode,
+        'roles': roles.map((e) => e.toJson()).toList(),
+      };
+}

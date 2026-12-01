@@ -1,0 +1,121 @@
+import { Injectable } from '@nestjs/common';
+import { CountryCode } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import {
+  CreateFollowNumberDto,
+  MonthlyFollowQueryDto,
+  SaveFollowImageDto,
+} from './dto/monthly-follow.dto';
+
+@Injectable()
+export class MonthlyFollowService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private normalizeCountry(input?: string): CountryCode | undefined {
+    if (!input) return undefined;
+    const lower = input.toLowerCase().trim();
+    if (lower.includes('malaysia')) return CountryCode.malaysia;
+    if (lower.includes('singapore')) return CountryCode.singapore;
+    if (lower.includes('india') || lower.includes('kerala')) return CountryCode.india;
+    return undefined;
+  }
+
+  async getMonthlyFollow(query: MonthlyFollowQueryDto) {
+    const country = this.normalizeCountry(query.country);
+    const whereImages = {
+      isActive: true,
+      ...(country ? { countryType: country } : {}),
+      ...(query.segment && query.segment !== 'all' ? { segment: query.segment } : {}),
+    };
+
+    const whereNumbers = {
+      ...(country ? { country } : {}),
+      ...(query.segment && query.segment !== 'all' ? { segment: query.segment } : {}),
+      ...(query.month ? { month: query.month } : {}),
+    };
+
+    const [images, numbers] = await Promise.all([
+      this.prisma.monthlyFollowImage.findMany({
+        where: whereImages,
+        orderBy: { updatedAt: 'desc' },
+      }),
+      this.prisma.monthlyFollowNumber.findMany({
+        where: whereNumbers,
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      }),
+    ]);
+
+    return {
+      month: query.month || 'November 2026',
+      image: images[0] || null,
+      images,
+      numbers: numbers.map((n) => ({
+        id: n.id,
+        date: n.dateLabel,
+        number: n.number,
+        month: n.month,
+        country: n.country,
+        segment: n.segment,
+      })),
+    };
+  }
+
+  async saveFollowImage(dto: SaveFollowImageDto, adminName = 'Admin', adminId?: string) {
+    const saved = await this.prisma.monthlyFollowImage.upsert({
+      where: { keyName: dto.keyName },
+      update: {
+        countryType: dto.countryType,
+        segment: dto.segment,
+        title: dto.title,
+        imageUrl: dto.imageUrl,
+        documentName: dto.documentName,
+        month: dto.month ?? 'November 2026',
+        isActive: dto.isActive ?? true,
+      },
+      create: {
+        keyName: dto.keyName,
+        countryType: dto.countryType,
+        segment: dto.segment,
+        title: dto.title,
+        imageUrl: dto.imageUrl,
+        documentName: dto.documentName,
+        month: dto.month ?? 'November 2026',
+        isActive: dto.isActive ?? true,
+      },
+    });
+
+    await this.prisma.adminActivityLog.create({
+      data: {
+        activity: `Saved Weekly/Monthly Follow image (${saved.keyName})`,
+        country: saved.countryType,
+        byName: adminName,
+        byUserId: adminId || null,
+      },
+    });
+
+    return saved;
+  }
+
+  async deleteFollowImage(keyName: string) {
+    await this.prisma.monthlyFollowImage.delete({ where: { keyName } });
+    return { deleted: true, keyName };
+  }
+
+  async addFollowNumber(dto: CreateFollowNumberDto) {
+    return this.prisma.monthlyFollowNumber.create({
+      data: {
+        country: dto.country,
+        segment: dto.segment,
+        month: dto.month,
+        dateLabel: dto.dateLabel,
+        number: dto.number,
+        sortOrder: dto.sortOrder ?? 0,
+      },
+    });
+  }
+
+  async deleteFollowNumber(id: string) {
+    await this.prisma.monthlyFollowNumber.delete({ where: { id } });
+    return { deleted: true, id };
+  }
+}

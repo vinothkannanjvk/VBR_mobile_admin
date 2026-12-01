@@ -1,0 +1,286 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  SUPER_ADMIN
+  CONTENT_ADMIN
+  NOTIFICATION_ADMIN
+  VIEWER
+}
+
+enum CountryCode {
+  malaysia
+  singapore
+  india
+}
+
+enum PublishStatus {
+  Draft
+  Published
+}
+
+enum NotificationStatus {
+  Sent
+  Scheduled
+}
+
+enum ContentType {
+  welcome
+  about_us
+  terms
+  privacy
+}
+
+model User {
+  id                   String           @id @default(uuid())
+  displayId            String           @unique @map("display_id")
+  name                 String
+  email                String           @unique
+  phone                String           @unique
+  passwordHash         String           @map("password_hash")
+  role                 UserRole         @default(USER)
+  isVip                Boolean          @default(false) @map("is_vip")
+  isActive             Boolean          @default(true) @map("is_active")
+  selectedCountry      CountryCode?     @map("selected_country")
+  selectedSegment      String?          @map("selected_segment")
+  notificationsEnabled Boolean          @default(true) @map("notifications_enabled")
+  language             String           @default("English")
+  lastLoginAt          DateTime?        @map("last_login_at")
+  resetTokenHash       String?          @map("reset_token_hash")
+  resetTokenExpiresAt  DateTime?        @map("reset_token_expires_at")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  refreshTokens        RefreshToken[]
+  loginLogs            UserLoginLog[]
+  sentNotifications    Notification[]
+  activityLogs         AdminActivityLog[]
+
+  @@index([role])
+  @@index([lastLoginAt])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  tokenHash String    @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model UserLoginLog {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  loggedInAt DateTime @default(now()) @map("logged_in_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, loggedInAt])
+  @@index([loggedInAt])
+  @@map("user_login_logs")
+}
+
+model Prediction {
+  id          String        @id @default(uuid())
+  segment     String        @unique
+  country     CountryCode
+  countryName String        @map("country_name")
+  date        String
+  baseNumbers String[]      @default([]) @map("base_numbers")
+  numbers3D   String[]      @default([]) @map("numbers_3d")
+  extra3D     String?       @map("extra_3d")
+  todayFocus  String        @map("today_focus")
+  focusLabel  String?       @map("focus_label")
+  abcNumbers  String[]      @default([]) @map("abc_numbers")
+  numbers4D   String[]      @default([]) @map("numbers_4d")
+  status      PublishStatus @default(Published)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@index([country, status])
+  @@map("predictions")
+}
+
+model VipNumber {
+  id          String        @id @default(uuid())
+  country     String
+  countryType CountryCode   @map("country_type")
+  provider    String
+  segment     String
+  date        String
+  numbers     String[]      @default([])
+  numbers3D   String[]      @default([]) @map("numbers_3d")
+  status      PublishStatus @default(Published)
+  type        String        @default("Focus")
+  todayFocus  String?       @map("today_focus")
+  allBoard    String?       @map("all_board")
+  abc         String?
+  abAcBc      String?       @map("ab_ac_bc")
+  d4          String?
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@unique([segment, type])
+  @@index([countryType, status])
+  @@map("vip_numbers")
+}
+
+model MonthlyFollowImage {
+  id           String      @id @default(uuid())
+  keyName      String      @unique @map("key_name")
+  countryType  CountryCode @map("country_type")
+  segment      String
+  title        String
+  imageUrl     String      @map("image_url")
+  documentName String      @map("document_name")
+  month        String      @default("November 2026")
+  isActive     Boolean     @default(true) @map("is_active")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  @@index([countryType, segment])
+  @@map("monthly_follow_images")
+}
+
+model MonthlyFollowNumber {
+  id        String      @id @default(uuid())
+  country   CountryCode @default(malaysia)
+  segment   String      @default("mpt")
+  month     String      @default("November 2026")
+  dateLabel String      @map("date_label")
+  number    String
+  sortOrder Int         @default(0) @map("sort_order")
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  @@index([country, segment, month])
+  @@map("monthly_follow_numbers")
+}
+
+model DrawResult {
+  id             String        @id @default(uuid())
+  country        String
+  countryType    CountryCode   @map("country_type")
+  provider       String
+  segment        String
+  type           String        @default("4D")
+  drawDate       String        @map("draw_date")
+  firstPrize     String        @map("first_prize")
+  secondPrize    String        @map("second_prize")
+  thirdPrize     String        @map("third_prize")
+  title          String
+  prize          String
+  filterCategory String?       @map("filter_category")
+  proofUrl       String?       @map("proof_url")
+  documentName   String?       @map("document_name")
+  caption        String        @default("")
+  isLatest       Boolean       @default(true) @map("is_latest")
+  status         PublishStatus @default(Published)
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  @@index([countryType, segment, type, status])
+  @@map("draw_results")
+}
+
+model WinningProof {
+  id         String      @id @default(uuid())
+  country    CountryCode
+  segment    String?
+  date       String
+  market     String
+  predicted  String
+  result     String
+  status     String
+  badgeColor String      @default("#00E676") @map("badge_color")
+  proofUrl   String?     @map("proof_url")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+
+  @@index([country])
+  @@map("winning_proofs")
+}
+
+model Notification {
+  id          String             @id @default(uuid())
+  title       String
+  message     String
+  audience    String             @default("All Countries")
+  scheduledAt String             @default("—") @map("scheduled_at")
+  sentAt      String             @default("—") @map("sent_at")
+  status      NotificationStatus @default(Sent)
+  iconType    String             @default("prediction") @map("icon_type")
+  iconColor   String             @default("#FFD54F") @map("icon_color")
+  createdById String?            @map("created_by_id")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([audience, status])
+  @@map("notifications")
+}
+
+model AppContent {
+  id          String      @id @default(uuid())
+  contentType ContentType @unique @map("content_type")
+  title       String
+  content     String
+  logoUrl     String?     @map("logo_url")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  @@map("app_contents")
+}
+
+model AppSettings {
+  id              String   @id @default("default")
+  supportEmail    String   @default("support@vbr.com") @map("support_email")
+  maintenanceMode Boolean  @default(false) @map("maintenance_mode")
+  appVersion      String   @default("1.0.0") @map("app_version")
+  currentDateStr  String   @default("16 / 11 / 26") @map("current_date_str")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}
+
+model AdminRoleConfig {
+  id          String   @id @default(uuid())
+  roleKey     UserRole @unique @map("role_key")
+  roleName    String   @map("role_name")
+  description String
+  isActive    Boolean  @default(true) @map("is_active")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("admin_role_configs")
+}
+
+model AdminActivityLog {
+  id        String   @id @default(uuid())
+  activity  String
+  country   String   @default("All Countries")
+  byName    String   @default("Admin") @map("by_name")
+  byUserId  String?  @map("by_user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  byUser User? @relation(fields: [byUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("admin_activity_logs")
+}

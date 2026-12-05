@@ -34,17 +34,28 @@ class PredictionRepository {
         if (p.id == 'daily_draw_malaysia') _predictionStore['daily_draw'] = p;
       }
       final vips = await provider.fetchVipNumbers();
+      final seenSegments = <String>{};
       for (final v in vips) {
         final seg = v.segment ??
             (v.country.toLowerCase() == 'singapore'
                 ? 'singapore_pools'
                 : (v.country.toLowerCase() == 'india' ? 'kerala_dear' : 'mpt'));
-        _vipStoreBySegment[seg] = v;
-        if (v.todayFocus != null &&
-            v.todayFocus!.isNotEmpty &&
-            _predictionStore.containsKey(seg)) {
-          _predictionStore[seg] =
-              _predictionStore[seg]!.copyWith(todayFocus: v.todayFocus);
+        if (!seenSegments.contains(seg)) {
+          seenSegments.add(seg);
+          _vipStoreBySegment[seg] = v;
+          if (_predictionStore.containsKey(seg)) {
+            final current = _predictionStore[seg]!;
+            final nextFocus = (v.todayFocus != null && v.todayFocus!.isNotEmpty)
+                ? v.todayFocus
+                : current.todayFocus;
+            final nextDate = (current.date.isEmpty && v.date.trim().isNotEmpty)
+                ? v.date.trim()
+                : current.date;
+            _predictionStore[seg] = current.copyWith(
+              todayFocus: nextFocus,
+              date: nextDate,
+            );
+          }
         }
       }
     } catch (_) {}
@@ -77,17 +88,28 @@ class PredictionRepository {
       return _vipStoreBySegment.values.toList();
     }
     final list = await provider.fetchVipNumbers(country: country);
+    final seenSegments = <String>{};
     for (final v in list) {
       final seg = v.segment ??
           (v.country.toLowerCase() == 'singapore'
               ? 'singapore_pools'
               : (v.country.toLowerCase() == 'india' ? 'kerala_dear' : 'mpt'));
-      _vipStoreBySegment[seg] = v;
-      if (v.todayFocus != null &&
-          v.todayFocus!.isNotEmpty &&
-          _predictionStore.containsKey(seg)) {
-        _predictionStore[seg] =
-            _predictionStore[seg]!.copyWith(todayFocus: v.todayFocus);
+      if (!seenSegments.contains(seg)) {
+        seenSegments.add(seg);
+        _vipStoreBySegment[seg] = v;
+        if (_predictionStore.containsKey(seg)) {
+          final current = _predictionStore[seg]!;
+          final nextFocus = (v.todayFocus != null && v.todayFocus!.isNotEmpty)
+              ? v.todayFocus
+              : current.todayFocus;
+          final nextDate = (current.date.isEmpty && v.date.trim().isNotEmpty)
+              ? v.date.trim()
+              : current.date;
+          _predictionStore[seg] = current.copyWith(
+            todayFocus: nextFocus,
+            date: nextDate,
+          );
+        }
       }
     }
     return list;

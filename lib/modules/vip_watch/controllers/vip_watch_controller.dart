@@ -51,7 +51,7 @@ class VipSegmentData {
   }
 }
 
-class VipWatchController extends GetxController {
+class VipWatchController extends GetxController with WidgetsBindingObserver {
   final PredictionRepository repository;
   final IAdminRepository? adminRepository;
   final IAdService adService;
@@ -80,8 +80,10 @@ class VipWatchController extends GetxController {
   final RxBool isLoading = false.obs;
   final RxnString errorMessage = RxnString();
 
-  // Reactive Today Focus Number cache by segment for live UI updates
+  // Reactive Today Focus Number and Date caches by segment for live API/Admin sync
   final RxMap<String, String> todayFocusBySegment = <String, String>{}.obs;
+  final RxMap<String, String> vipDateBySegment = <String, String>{}.obs;
+  final RxMap<String, String> predictionDateBySegment = <String, String>{}.obs;
 
   // Segments dataset
   final RxList<VipSegmentData> allSegments = <VipSegmentData>[].obs;
@@ -105,13 +107,25 @@ class VipWatchController extends GetxController {
     return 'mpt';
   }
 
-  /// Formatted date string resolved dynamically from backend data
+  /// Date string resolved dynamically from the Admin Panel / Backend API
   String get date {
+    final seg = currentSegmentKey;
+    final vipDate = vipDateBySegment[seg];
+    if (vipDate != null && vipDate.isNotEmpty) return vipDate;
+    final predMapDate = predictionDateBySegment[seg];
+    if (predMapDate != null && predMapDate.isNotEmpty) return predMapDate;
     try {
-      final predDate = repository.getPredictionBySegment(currentSegmentKey).date;
+      final predDate = repository.getPredictionBySegment(seg).date;
       if (predDate.isNotEmpty) return predDate;
     } catch (_) {}
     return '';
+  }
+
+  void setDateForSegment(String segment, String dateStr) {
+    final clean = dateStr.trim();
+    if (clean.isEmpty) return;
+    vipDateBySegment[segment] = clean;
+    predictionDateBySegment[segment] = clean;
   }
 
   /// Dynamic segment display name shown directly below the Malaysia heading
@@ -202,15 +216,7 @@ class VipWatchController extends GetxController {
   String get indiaAbAcBc => indiaVipAbAcBc.value;
   String get india4D => indiaVip4D.value;
 
-  String get indiaVipDate {
-    final raw = repository.getKeralaPrediction().date;
-    if (raw.isEmpty) return '';
-    if (raw.contains('2026')) return raw;
-    if (raw.endsWith('/ 26')) {
-      return raw.replaceFirst('/ 26', '/ 2026');
-    }
-    return raw;
-  }
+  String get indiaVipDate => date;
 
   void setIndiaVipNumbers({
     String? allBoard,
@@ -253,6 +259,7 @@ class VipWatchController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     resolveCountryFromNavigation();
     loadVipData();
   }
@@ -261,7 +268,21 @@ class VipWatchController extends GetxController {
   void onReady() {
     super.onReady();
     resolveCountryFromNavigation();
-    loadVipData();
+    loadVipData(force: true);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      loadVipData(force: true);
+    }
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    isNavigating.value = false;
+    super.onClose();
   }
 
   /// Resolves the selected country dynamically from GetX navigation arguments,
@@ -378,6 +399,12 @@ class VipWatchController extends GetxController {
       if (sgPred.todayFocus.isNotEmpty) todayFocusBySegment['singapore_pools'] = sgPred.todayFocus;
       if (inPred.todayFocus.isNotEmpty) todayFocusBySegment['kerala_dear'] = inPred.todayFocus;
 
+      if (mptPred.date.isNotEmpty) predictionDateBySegment['mpt'] = mptPred.date;
+      if (dailyPred.date.isNotEmpty) predictionDateBySegment['daily_draw'] = dailyPred.date;
+      if (eastPred.date.isNotEmpty) predictionDateBySegment['east_malaysia'] = eastPred.date;
+      if (sgPred.date.isNotEmpty) predictionDateBySegment['singapore_pools'] = sgPred.date;
+      if (inPred.date.isNotEmpty) predictionDateBySegment['kerala_dear'] = inPred.date;
+
       // Check if live AdminController is registered in-process
       Map<String, List<String>>? adminVipStore;
       if (Get.isRegistered<AdminController>()) {
@@ -411,7 +438,10 @@ class VipWatchController extends GetxController {
 
       // 2. Fetch live data from backend API
       if (repository.provider.apiService != null) {
-        await repository.fetchAndSyncPrediction(currentSegmentKey);
+        final syncedPred = await repository.fetchAndSyncPrediction(currentSegmentKey);
+        if (syncedPred != null && syncedPred.date.trim().isNotEmpty) {
+          predictionDateBySegment[currentSegmentKey] = syncedPred.date.trim();
+        }
       }
 
       List<AdminVipItem> vips = [];
@@ -422,6 +452,7 @@ class VipWatchController extends GetxController {
       }
 
       final seenSegments = <String>{};
+      final seenDateSegments = <String>{};
       bool seenIndia = false;
       for (final v in vips) {
         final seg = v.segment ??
@@ -432,6 +463,10 @@ class VipWatchController extends GetxController {
         if (focus != null && focus.isNotEmpty && !seenSegments.contains(seg)) {
           seenSegments.add(seg);
           todayFocusBySegment[seg] = focus;
+        }
+        if (v.date.trim().isNotEmpty && !seenDateSegments.contains(seg)) {
+          seenDateSegments.add(seg);
+          vipDateBySegment[seg] = v.date.trim();
         }
         if ((v.country.toLowerCase().contains('india') || seg == 'kerala_dear') && !seenIndia) {
           seenIndia = true;

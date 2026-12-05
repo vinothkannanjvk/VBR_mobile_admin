@@ -35,57 +35,56 @@ class SelectCountryController extends GetxController {
     super.onClose();
   }
 
-  /// Handles Malaysia selection with AdMob interstitial ad.
-  void onSelectMalaysia() {
+  void _navigateWithInterstitialAd({
+    String? countryKey,
+    required String route,
+  }) {
     if (isNavigating.value) return;
     isNavigating.value = true;
 
-    sessionService.updateSelectedCountry('malaysia');
+    if (countryKey != null) {
+      sessionService.updateSelectedCountry(countryKey);
+    }
 
     adService.showInterstitialAd(
       onComplete: () {
         isNavigating.value = false;
-        Get.toNamed(AppRoutes.countryHome);
+        Get.toNamed(route);
         // Preload ad again for when user returns to select country
         adService.loadInterstitialAd();
       },
     );
   }
 
+  /// Handles Malaysia selection with AdMob interstitial ad.
+  void onSelectMalaysia() {
+    _navigateWithInterstitialAd(
+      countryKey: 'malaysia',
+      route: AppRoutes.countryHome,
+    );
+  }
+
   /// Handles Singapore selection with AdMob interstitial ad.
   void onSelectSingapore() {
-    if (isNavigating.value) return;
-    isNavigating.value = true;
-
-    sessionService.updateSelectedCountry('singapore');
-
-    adService.showInterstitialAd(
-      onComplete: () {
-        isNavigating.value = false;
-        Get.toNamed(AppRoutes.pool);
-        adService.loadInterstitialAd();
-      },
+    _navigateWithInterstitialAd(
+      countryKey: 'singapore',
+      route: AppRoutes.pool,
     );
   }
 
   /// Handles India selection with AdMob interstitial ad.
   void onSelectIndia() {
-    if (isNavigating.value) return;
-    isNavigating.value = true;
-
-    sessionService.updateSelectedCountry('india');
-
-    adService.showInterstitialAd(
-      onComplete: () {
-        isNavigating.value = false;
-        Get.toNamed(AppRoutes.indiaHome);
-        adService.loadInterstitialAd();
-      },
+    _navigateWithInterstitialAd(
+      countryKey: 'india',
+      route: AppRoutes.indiaHome,
     );
   }
 
-  /// Direct navigation to Result Proof (not a country selection).
+  /// Displays Google AdMob video ad before navigating to Result & Proof,
+  /// reusing the same interstitial ad flow as VIP Number Watch.
   void onSelectResultProof() {
-    Get.toNamed(AppRoutes.resultProof);
+    _navigateWithInterstitialAd(
+      route: AppRoutes.resultProof,
+    );
   }
 }

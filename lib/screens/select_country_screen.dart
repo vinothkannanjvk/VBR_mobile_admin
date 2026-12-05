@@ -78,7 +78,7 @@ class SelectCountryScreen extends StatelessWidget {
 
               // Result Proof Card with Golden Trophy
               InkWell(
-                onTap: () => Navigator.pushNamed(context, '/result-proof'),
+                onTap: () => _navigateWithAd(context, '/result-proof', null),
                 borderRadius: BorderRadius.circular(22),
                 child: Container(
                   width: double.infinity,
@@ -218,8 +218,8 @@ class SelectCountryScreen extends StatelessWidget {
     );
   }
 
-  void _navigateWithAd(BuildContext context, String route, String countryKey) {
-    if (Get.isRegistered<SessionService>()) {
+  void _navigateWithAd(BuildContext context, String route, String? countryKey) {
+    if (countryKey != null && Get.isRegistered<SessionService>()) {
       Get.find<SessionService>().updateSelectedCountry(countryKey);
     }
     if (Get.isRegistered<IAdService>()) {

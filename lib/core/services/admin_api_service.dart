@@ -40,6 +40,8 @@ class AdminApiService extends GetConnect implements IAdminApiService {
     httpClient.addRequestModifier<dynamic>((request) {
       request.headers['Accept'] = 'application/json';
       request.headers['X-Admin-Client'] = 'VBR-Admin-Flutter';
+      request.headers['Cache-Control'] = 'no-cache';
+      request.headers['Pragma'] = 'no-cache';
       return request;
     });
     super.onInit();

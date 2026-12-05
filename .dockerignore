@@ -1,0 +1,16 @@
+.git
+.dart_tool
+.idea
+build
+android
+ios
+test
+coverage
+lib/modules/admin/backend
+**/node_modules
+**/dist
+.env
+.env.*
+*.log
+*.jks
+*.keystore

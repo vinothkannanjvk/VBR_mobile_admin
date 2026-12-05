@@ -11,6 +11,44 @@ class AdminVipScreen extends StatelessWidget {
 
   const AdminVipScreen({super.key, required this.controller});
 
+  void _showEditVipDateDialog(BuildContext context) {
+    final textController = TextEditingController(text: controller.vipDate.value);
+    Get.defaultDialog(
+      title: 'Edit VIP Date',
+      titleStyle: GoogleFonts.poppins(color: AppColors.goldText, fontWeight: FontWeight.bold, fontSize: 16),
+      backgroundColor: const Color(0xFF0D1E45),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Enter the VIP draw date string (e.g. 03 Dec 2026):',
+            style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFFC7D7F0)),
+          ),
+          const SizedBox(height: 10),
+          AdminInputField(
+            controller: textController,
+            hintText: 'e.g. 03 Dec 2026',
+            prefixIcon: Icons.calendar_today_rounded,
+          ),
+        ],
+      ),
+      textConfirm: 'Save',
+      textCancel: 'Cancel',
+      confirmTextColor: Colors.black,
+      buttonColor: AppColors.goldPrimary,
+      cancelTextColor: const Color(0xFFC7D7F0),
+      onConfirm: () {
+        final val = textController.text.trim();
+        if (val.isNotEmpty) {
+          controller.setVipDate(val);
+          Get.back();
+        }
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -222,28 +260,34 @@ class AdminVipScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        // Date Pill
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF071430),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: AppColors.goldBorder.withOpacity(0.8), width: 1.0),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.calendar_month_rounded, size: 13, color: AppColors.goldLight),
-                              const SizedBox(width: 6),
-                              Text(
-                                controller.vipDate.value,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.goldLight,
+                        // Editable Date Pill
+                        InkWell(
+                          onTap: () => _showEditVipDateDialog(context),
+                          borderRadius: BorderRadius.circular(6),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF071430),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: AppColors.goldBorder.withOpacity(0.8), width: 1.0),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.calendar_month_rounded, size: 13, color: AppColors.goldLight),
+                                const SizedBox(width: 6),
+                                Text(
+                                  controller.vipDate.value.isNotEmpty ? controller.vipDate.value : 'Set Date',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.goldLight,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                const Icon(Icons.edit_outlined, size: 11, color: AppColors.cyanNeon),
+                              ],
+                            ),
                           ),
                         ),
                       ],

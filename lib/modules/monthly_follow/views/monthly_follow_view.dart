@@ -119,52 +119,54 @@ class MonthlyFollowView extends GetView<MonthlyFollowController> {
                   ),
                 ),
 
-                const SizedBox(height: 14),
+                if (controller.currentMonth.value.isNotEmpty) ...[
+                  const SizedBox(height: 14),
 
-                // Month Selector
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF071430),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFF1E3A70), width: 1.1),
+                  // Month Selector
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF071430),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: const Color(0xFF1E3A70), width: 1.1),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          icon: const Icon(
+                            Icons.arrow_back_ios_rounded,
+                            color: AppColors.goldLight,
+                            size: 14,
+                          ),
+                          onPressed: controller.previousMonth,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          controller.currentMonth.value,
+                          style: GoogleFonts.poppins(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        IconButton(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          icon: const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            color: AppColors.goldLight,
+                            size: 14,
+                          ),
+                          onPressed: controller.nextMonth,
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        icon: const Icon(
-                          Icons.arrow_back_ios_rounded,
-                          color: AppColors.goldLight,
-                          size: 14,
-                        ),
-                        onPressed: controller.previousMonth,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        controller.currentMonth.value,
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        icon: const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          color: AppColors.goldLight,
-                          size: 14,
-                        ),
-                        onPressed: controller.nextMonth,
-                      ),
-                    ],
-                  ),
-                ),
+                ],
 
                 const SizedBox(height: 16),
 

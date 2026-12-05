@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/constants/app_constants.dart';
 import '../core/services/ad_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/background_scaffold.dart';
@@ -69,7 +70,7 @@ class KeralaGuessingScreen extends StatelessWidget {
               ),
 
               // Date Pill
-              _buildDatePill('16 / 11 / 26'),
+              _buildDatePill(AppConstants.currentDateStr),
 
               const SizedBox(height: 16),
 

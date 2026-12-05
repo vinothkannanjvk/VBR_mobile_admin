@@ -13,6 +13,8 @@ class ApiService extends GetConnect implements IApiService {
     httpClient.timeout = const Duration(milliseconds: ApiConstants.connectTimeout);
     httpClient.addRequestModifier<dynamic>((request) {
       request.headers['Accept'] = 'application/json';
+      request.headers['Cache-Control'] = 'no-cache';
+      request.headers['Pragma'] = 'no-cache';
       return request;
     });
     super.onInit();

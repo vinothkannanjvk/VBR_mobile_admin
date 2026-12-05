@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/utils/app_date_utils.dart';
 import '../core/widgets/safe_image_display.dart';
 import '../theme/app_theme.dart';
 import '../widgets/background_scaffold.dart';
@@ -14,7 +15,8 @@ class MonthlyFollowScreen extends StatefulWidget {
 }
 
 class _MonthlyFollowScreenState extends State<MonthlyFollowScreen> {
-  String _currentMonth = 'November 2026';
+  DateTime _selectedMonthDate = DateTime(2026, 12, 1);
+  late String _currentMonth = AppDateUtils.formatMonthYear(_selectedMonthDate);
   String _country = 'Malaysia';
   String _segmentName = 'Daily Draw Grand Dragon / 9 Lotto';
   final String _imagePath = 'assets/images/monthly_follow_daily_draw.jpg';
@@ -151,7 +153,8 @@ class _MonthlyFollowScreenState extends State<MonthlyFollowScreen> {
                       ),
                       onPressed: () {
                         setState(() {
-                          _currentMonth = 'October 2026';
+                          _selectedMonthDate = AppDateUtils.addMonths(_selectedMonthDate, -1);
+                          _currentMonth = AppDateUtils.formatMonthYear(_selectedMonthDate);
                         });
                       },
                     ),
@@ -175,7 +178,8 @@ class _MonthlyFollowScreenState extends State<MonthlyFollowScreen> {
                       ),
                       onPressed: () {
                         setState(() {
-                          _currentMonth = 'December 2026';
+                          _selectedMonthDate = AppDateUtils.addMonths(_selectedMonthDate, 1);
+                          _currentMonth = AppDateUtils.formatMonthYear(_selectedMonthDate);
                         });
                       },
                     ),

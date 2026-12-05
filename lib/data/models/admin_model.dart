@@ -310,7 +310,7 @@ class AdminVipItem {
       countryType: type,
       provider: json['provider'] as String? ?? 'Magnum / Sports Toto / MPT',
       segment: json['segment'] as String?,
-      date: json['date'] as String? ?? '24 Nov 2026',
+      date: (json['date'] ?? json['draw_date'] ?? json['drawDate'])?.toString() ?? '',
       numbers: (json['numbers'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
       status: json['status'] as String? ?? 'Published',
       type: json['type'] as String? ?? '4D',

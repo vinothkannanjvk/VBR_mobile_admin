@@ -1,15 +1,20 @@
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../../../core/services/session_service.dart';
+import '../../../core/utils/app_date_utils.dart';
 import '../../../data/models/monthly_follow_model.dart';
+import '../../../data/repositories/prediction_repository.dart';
 import '../../../data/repositories/results_repository.dart';
 import '../../admin/controllers/admin_controller.dart';
 
-class MonthlyFollowController extends GetxController {
+class MonthlyFollowController extends GetxController with WidgetsBindingObserver {
   final ResultsRepository repository;
 
   MonthlyFollowController({required this.repository});
 
-  final RxString currentMonth = 'November 2026'.obs;
+  DateTime? _selectedMonthDate;
+  final RxString currentMonth = ''.obs;
+  bool _hasManualMonthSelection = false;
   late final RxList<MonthlyFollowModel> followNumbers;
 
   final RxString selectedCountry = 'Malaysia'.obs;
@@ -24,10 +29,38 @@ class MonthlyFollowController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     followNumbers = repository.getMonthlyFollowNumbers().obs;
     resolveNavigationArguments();
+    _syncMonthFromPredictionRepo();
     loadMonthlyFollowImage();
     _fetchRemoteFollowData();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      refreshMonthlyFollow();
+    }
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
+  }
+
+  void _syncMonthFromPredictionRepo() {
+    if (_hasManualMonthSelection) return;
+    if (Get.isRegistered<PredictionRepository>()) {
+      final pRepo = Get.find<PredictionRepository>();
+      final pred = pRepo.getPredictionBySegment(selectedSegment.value);
+      final derived = AppDateUtils.extractMonthYear(pred.date);
+      if (derived.isNotEmpty) {
+        currentMonth.value = derived;
+        _selectedMonthDate = AppDateUtils.parseMonthYear(derived);
+      }
+    }
   }
 
   Future<void> refreshMonthlyFollow() async {
@@ -50,11 +83,14 @@ class MonthlyFollowController extends GetxController {
               .toList();
           followNumbers.assignAll(list);
         }
-        if (data['month'] != null) {
-          currentMonth.value = data['month'].toString();
+        final apiMonth = data['month']?.toString().trim() ?? '';
+        if (!_hasManualMonthSelection && apiMonth.isNotEmpty) {
+          currentMonth.value = apiMonth;
+          _selectedMonthDate = AppDateUtils.parseMonthYear(apiMonth);
         }
         loadMonthlyFollowImage();
       }
+      _syncMonthFromPredictionRepoIfEmpty();
     } catch (_) {
       errorMessage.value = 'Unable to load Monthly Follow image. Please try again.';
     } finally {
@@ -62,10 +98,17 @@ class MonthlyFollowController extends GetxController {
     }
   }
 
+  void _syncMonthFromPredictionRepoIfEmpty() {
+    if (currentMonth.value.trim().isEmpty) {
+      _syncMonthFromPredictionRepo();
+    }
+  }
+
   @override
   void onReady() {
     super.onReady();
     resolveNavigationArguments();
+    _syncMonthFromPredictionRepoIfEmpty();
     loadMonthlyFollowImage();
   }
 
@@ -176,11 +219,15 @@ class MonthlyFollowController extends GetxController {
     hasImage.value = false;
   }
 
-  void previousMonth() {
-    currentMonth.value = 'October 2026';
+  void _stepMonth(int delta) {
+    final base = _selectedMonthDate ?? AppDateUtils.parseMonthYear(currentMonth.value);
+    if (base == null) return;
+    _hasManualMonthSelection = true;
+    _selectedMonthDate = AppDateUtils.addMonths(base, delta);
+    currentMonth.value = AppDateUtils.formatMonthYear(_selectedMonthDate!);
   }
 
-  void nextMonth() {
-    currentMonth.value = 'December 2026';
-  }
+  void previousMonth() => _stepMonth(-1);
+
+  void nextMonth() => _stepMonth(1);
 }

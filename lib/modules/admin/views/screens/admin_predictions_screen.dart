@@ -313,13 +313,13 @@ class AdminPredictionsScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Enter the draw date string (e.g. 16 / 11 / 2026):',
+            'Enter the draw date string (e.g. 03 Dec 2026):',
             style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFFC7D7F0)),
           ),
           const SizedBox(height: 10),
           AdminInputField(
             controller: textController,
-            hintText: 'e.g. 16 / 11 / 2026',
+            hintText: 'e.g. 03 Dec 2026',
             prefixIcon: Icons.calendar_today_rounded,
           ),
         ],

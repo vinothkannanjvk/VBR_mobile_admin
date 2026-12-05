@@ -1,13 +1,24 @@
 import 'package:flutter/foundation.dart';
 
 class ApiConstants {
-  // Toggle to true to connect to Azure production backend:
-  static const bool useProductionAzure = false;
+  // Enable production Azure backend via `--dart-define=USE_PRODUCTION_AZURE=true`
+  // or override directly via `--dart-define=API_BASE_URL=https://.../api/v1`.
+  static const bool useProductionAzure = bool.fromEnvironment(
+    'USE_PRODUCTION_AZURE',
+    defaultValue: false,
+  );
+  static const String apiBaseUrlOverride = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: '',
+  );
   static const String azureProductionUrl =
-      'https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp/api/v1';
+      'https://vbr-api.gentlerock-8d88694a.centralindia.azurecontainerapps.io/api/v1';
 
-  // Active API base URL (Active on port 4000)
+  // Active API base URL (Active on port 4000 in local dev)
   static String get baseUrl {
+    if (apiBaseUrlOverride.isNotEmpty) {
+      return apiBaseUrlOverride;
+    }
     if (useProductionAzure) {
       return azureProductionUrl;
     }
@@ -51,9 +62,14 @@ class ApiConstants {
     final clean = url.trim();
     if (clean.startsWith('assets/')) return clean;
 
-    final hostBase = (defaultTargetPlatform == TargetPlatform.android && !kIsWeb)
-        ? 'http://10.0.2.2:4000'
-        : 'http://localhost:4000';
+    final String hostBase;
+    if (useProductionAzure || apiBaseUrlOverride.isNotEmpty) {
+      hostBase = baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
+    } else {
+      hostBase = (defaultTargetPlatform == TargetPlatform.android && !kIsWeb)
+          ? 'http://10.0.2.2:4000'
+          : 'http://localhost:4000';
+    }
 
     if (clean.startsWith('/uploads/')) {
       return '$hostBase$clean';

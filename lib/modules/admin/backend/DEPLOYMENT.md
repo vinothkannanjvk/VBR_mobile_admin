@@ -30,7 +30,7 @@ Configure these App Settings on your Azure Container App / Web App for Container
 | `NODE_ENV` | `production` | Enables production runtime |
 | `PORT` | `4000` | Container listen port |
 | `WEBSITES_PORT` | `4000` | Azure App Service container port binding |
-| `API_PREFIX` | `api/v1` | Internal NestJS prefix (do not include `/testapp` or `/VBR`) |
+| `API_PREFIX` | `api/v1` | Internal NestJS prefix (do not include `/vbr`) |
 | `APP_NAME` | `VBR` | Application slug |
 | `APP_DISPLAY_NAME` | `VBR` | Swagger & health metadata title |
 | `DATABASE_URL` | `postgresql://...` | Connection string targeting `VBR_db` |
@@ -38,8 +38,9 @@ Configure these App Settings on your Azure Container App / Web App for Container
 | `JWT_ACCESS_EXPIRES_IN` | `15m` | Access token TTL |
 | `JWT_REFRESH_SECRET` | `<32+ char random secret>` | Refresh token signing secret |
 | `JWT_REFRESH_EXPIRES_IN` | `7d` | Refresh token TTL |
-| `CORS_ORIGINS` | `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net,...` | Comma-separated allowed origins |
-| `SWAGGER_PRODUCTION_SERVER_URL` | `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp` | Production Swagger server base URL |
+| `CORS_ORIGINS` | `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net,https://vbr-admin.gentlerock-8d88694a.centralindia.azurecontainerapps.io` | Comma-separated allowed origins |
+| `SWAGGER_PRODUCTION_SERVER_URL` | `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr` | Production Swagger server base URL |
+| `SWAGGER_DIRECT_SERVER_URL` | `https://vbr-api.gentlerock-8d88694a.centralindia.azurecontainerapps.io` | Direct Container App URL |
 | `AZURE_BLOB_STORAGE_CONNECTION_STRING` | `<optional Azure Storage conn string>` | For proof & follow image uploads (falls back to `./uploads`) |
 | `AZURE_BLOB_CONTAINER_NAME` | `vbr-uploads` | Blob container name |
 
@@ -71,16 +72,16 @@ The container entrypoint automatically runs `npx prisma migrate deploy && node d
 
 Mount the reverse-proxy / path-routing rule on `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net`:
 
-- Match path: `/testapp/*` (or `/VBR/*` if mapped for slug `VBR`)
-- Strip the `/testapp` prefix
-- Forward to the `VBR` container on port `4000` (`/*`)
+- Match path: `/vbr/*`
+- Strip the `/vbr` prefix
+- Forward to the `vbr-api` container on port `4000` (`/*`)
 
 Example Nginx / YARP / Envoy location snippet:
 
 ```nginx
-location /testapp/ {
-    rewrite ^/testapp/(.*)$ /$1 break;
-    proxy_pass http://vbr-backend:4000;
+location /vbr/ {
+    rewrite ^/vbr/(.*)$ /$1 break;
+    proxy_pass http://vbr-api:4000;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -89,10 +90,11 @@ location /testapp/ {
 ```
 
 Resulting live URLs:
-- **API Base**: `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp/api/v1`
-- **Swagger UI**: `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp/api/docs`
-- **Liveness Health**: `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp/health`
-- **DB Readiness Health**: `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp/health/db`
+- **API Base**: `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr/api/v1`
+- **Swagger UI**: `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr/api/docs`
+- **Liveness Health**: `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr/health`
+- **DB Readiness Health**: `https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr/health/db`
+- **Admin Panel**: `https://vbr-admin.gentlerock-8d88694a.centralindia.azurecontainerapps.io`
 
 ---
 
@@ -108,17 +110,17 @@ Verify live endpoints with `curl`:
 
 ```bash
 # Liveness
-curl -i https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp/health
+curl -i https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr/health
 
 # Database readiness
-curl -i https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp/health/db
+curl -i https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr/health/db
 
 # Public app config & content
-curl -s https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp/api/v1/app/config
-curl -s https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp/api/v1/content/about_us
+curl -s https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr/api/v1/app/config
+curl -s https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr/api/v1/content/about_us
 
 # Admin login smoke check
-curl -X POST https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp/api/v1/admin/auth/login \
+curl -X POST https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr/api/v1/admin/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"admin@vbr.com","password":"admin123"}'
 ```

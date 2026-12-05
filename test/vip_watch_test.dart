@@ -187,7 +187,7 @@ void main() {
       expect(find.text('Segment 2 • Grand Dragon'), findsNothing);
       expect(find.text('Segment 3 • Sabah 88'), findsNothing);
 
-      // Verify Date pill
+      // Verify Date pill shows API/admin-selected date
       expect(find.text('16 / 11 / 26'), findsOneWidget);
 
       // Verify Today Focus Number box
@@ -229,7 +229,7 @@ void main() {
       // Country pill shows Singapore
       expect(find.text('Singapore'), findsOneWidget);
 
-      // Date pill
+      // Date pill shows API/admin-selected date
       expect(find.text('16 / 11 / 26'), findsOneWidget);
 
       // Today Focus Number

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/services/ad_service.dart';
@@ -6,7 +7,7 @@ import '../../../core/widgets/country_flag.dart';
 import '../../../data/models/prediction_model.dart';
 import '../../../data/repositories/prediction_repository.dart';
 
-class PoolController extends GetxController {
+class PoolController extends GetxController with WidgetsBindingObserver {
   final PredictionRepository repository;
   final IAdService adService;
 
@@ -70,6 +71,7 @@ class PoolController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     prediction.value = repository.getSingaporePoolPrediction();
     // Preload interstitial ad so it is ready when user clicks VIP Number Watch
     adService.loadInterstitialAd();
@@ -79,11 +81,19 @@ class PoolController extends GetxController {
   @override
   void onReady() {
     super.onReady();
-    refreshPrediction();
+    refreshPrediction(force: true);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      refreshPrediction(force: true);
+    }
   }
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     isNavigating.value = false;
     super.onClose();
   }

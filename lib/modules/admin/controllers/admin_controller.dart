@@ -87,7 +87,8 @@ class AdminController extends GetxController {
   final RxString selectedVipCountry = 'Malaysia'.obs;
   final RxString selectedVipMalaysiaSegment = 'mpt'.obs; // 'mpt', 'daily_draw', 'east_malaysia'
   final RxString selectedVipProvider = 'Magnum / Sports Toto / MPT'.obs;
-  final RxString vipDate = '24 Nov 2026'.obs;
+  final RxString vipDate = ''.obs;
+  final RxMap<String, String> vipDateBySegment = <String, String>{}.obs;
   final RxString vipType = '4D'.obs; // '3D' or '4D'
   final RxList<String> vipNumbers = <String>['0875', '9087', '7806'].obs;
   final RxString vipStatus = 'Published'.obs; // 'Draft' or 'Published'
@@ -529,12 +530,27 @@ class AdminController extends GetxController {
   void _saveCurrentVipToStore() {
     vipTodayFocusStore[currentVipSegmentKey] = vipTodayFocusController.text.trim();
     vipStoreBySegmentAndType[currentVipStorageKey] = List<String>.from(vipNumbers);
+    if (vipDate.value.trim().isNotEmpty) {
+      vipDateBySegment[currentVipSegmentKey] = vipDate.value.trim();
+    }
   }
 
   void _loadCurrentVipFromStore() {
     final focus = vipTodayFocusStore[currentVipSegmentKey] ?? '9087';
     vipTodayFocusController.text = focus;
     vipTodayFocus.value = focus;
+    final storedDate = vipDateBySegment[currentVipSegmentKey];
+    if (storedDate != null && storedDate.isNotEmpty) {
+      vipDate.value = storedDate;
+    } else {
+      final seg = selectedVipCountry.value == 'Malaysia'
+          ? selectedVipMalaysiaSegment.value
+          : (selectedVipCountry.value == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
+      final predDate = predictionsBySegment[seg]?.date ?? '';
+      if (predDate.isNotEmpty) {
+        vipDate.value = predDate;
+      }
+    }
     final key = currentVipStorageKey;
     if (vipStoreBySegmentAndType.containsKey(key)) {
       vipNumbers.assignAll(vipStoreBySegmentAndType[key]!);
@@ -551,6 +567,38 @@ class AdminController extends GetxController {
   Future<void> loadVipNumbers() async {
     final list = await repository.getVipNumbers();
     vipList.assignAll(list);
+    final seenDateSegs = <String>{};
+    for (final v in list) {
+      final cLower = v.country.toLowerCase();
+      final seg = v.segment ??
+          (cLower.contains('singapore')
+              ? 'singapore_pools'
+              : (cLower.contains('india') ? 'kerala_dear' : 'mpt'));
+      final segKey = cLower.contains('singapore')
+          ? 'Singapore_singapore_pools'
+          : (cLower.contains('india') ? 'India_kerala_dear' : 'Malaysia_$seg');
+      if (!seenDateSegs.contains(segKey) && v.date.trim().isNotEmpty) {
+        seenDateSegs.add(segKey);
+        vipDateBySegment[segKey] = v.date.trim();
+      }
+    }
+    final activeDate = vipDateBySegment[currentVipSegmentKey];
+    if (activeDate != null && activeDate.isNotEmpty) {
+      vipDate.value = activeDate;
+    } else if (vipDate.value.isEmpty) {
+      final seg = selectedVipCountry.value == 'Malaysia'
+          ? selectedVipMalaysiaSegment.value
+          : (selectedVipCountry.value == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
+      vipDate.value = predictionsBySegment[seg]?.date ?? '';
+    }
+  }
+
+  Future<void> setVipDate(String date) async {
+    final clean = date.trim();
+    if (clean.isEmpty) return;
+    vipDate.value = clean;
+    vipDateBySegment[currentVipSegmentKey] = clean;
+    await _saveVipWithStatus(vipStatus.value);
   }
 
   void setVipCountry(String country) {
@@ -742,8 +790,12 @@ class AdminController extends GetxController {
     }
 
     // Update in-memory predictionsBySegment
+    final activeDate = vipDate.value.trim();
     if (predictionsBySegment.containsKey(seg)) {
-      predictionsBySegment[seg] = predictionsBySegment[seg]!.copyWith(todayFocus: focus);
+      predictionsBySegment[seg] = predictionsBySegment[seg]!.copyWith(
+        todayFocus: focus,
+        date: activeDate.isNotEmpty ? activeDate : null,
+      );
     }
 
     // Sync with mobile PredictionRepository if available
@@ -752,20 +804,20 @@ class AdminController extends GetxController {
       if (selectedVipCountry.value == 'Malaysia') {
         if (selectedVipMalaysiaSegment.value == 'mpt') {
           final m = pRepo.getMptPrediction();
-          await pRepo.updatePrediction(m.copyWith(todayFocus: focus));
+          await pRepo.updatePrediction(m.copyWith(todayFocus: focus, date: activeDate.isNotEmpty ? activeDate : null));
         } else if (selectedVipMalaysiaSegment.value == 'daily_draw') {
           final m = pRepo.getDailyDrawPrediction();
-          await pRepo.updatePrediction(m.copyWith(todayFocus: focus));
+          await pRepo.updatePrediction(m.copyWith(todayFocus: focus, date: activeDate.isNotEmpty ? activeDate : null));
         } else {
           final m = pRepo.getEastMalaysiaPrediction();
-          await pRepo.updatePrediction(m.copyWith(todayFocus: focus));
+          await pRepo.updatePrediction(m.copyWith(todayFocus: focus, date: activeDate.isNotEmpty ? activeDate : null));
         }
       } else if (selectedVipCountry.value == 'Singapore') {
         final m = pRepo.getSingaporePoolPrediction();
-        await pRepo.updatePrediction(m.copyWith(todayFocus: focus));
+        await pRepo.updatePrediction(m.copyWith(todayFocus: focus, date: activeDate.isNotEmpty ? activeDate : null));
       } else {
         final m = pRepo.getKeralaPrediction();
-        await pRepo.updatePrediction(m.copyWith(todayFocus: focus));
+        await pRepo.updatePrediction(m.copyWith(todayFocus: focus, date: activeDate.isNotEmpty ? activeDate : null));
       }
       pRepo.updateVipNumbers(type, isIndia ? [allBoardVal, abcVal, abAcBcVal, d4Val] : [focus, ...vipNumbers]);
     }
@@ -814,6 +866,9 @@ class AdminController extends GetxController {
         );
       } else {
         vipCtrl.setTodayFocusForSegment(seg, focus);
+      }
+      if (activeDate.isNotEmpty) {
+        vipCtrl.setDateForSegment(seg, activeDate);
       }
       vipCtrl.loadVipData();
     }
@@ -2175,8 +2230,23 @@ class AdminController extends GetxController {
   }
 
   void setPredictionDate(String date) {
-    predictionDate.value = date;
+    final clean = date.trim();
+    predictionDate.value = clean;
     _saveActiveSegmentToMemory();
+    _persistActivePredictionDate();
+  }
+
+  Future<void> _persistActivePredictionDate() async {
+    final key = currentPredictionSegmentKey;
+    final model = predictionsBySegment[key];
+    if (model == null) return;
+    final saved = await repository.savePrediction(model);
+    predictionsBySegment[key] = saved;
+    final pRepo = predictionRepository ?? (Get.isRegistered<PredictionRepository>() ? Get.find<PredictionRepository>() : null);
+    if (pRepo != null) {
+      await pRepo.updatePrediction(saved);
+    }
+    _safeNotifyMobileControllers();
   }
 
   void setTodayFocus(String val) {

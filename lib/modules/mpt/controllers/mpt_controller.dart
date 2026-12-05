@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/services/ad_service.dart';
@@ -6,7 +7,7 @@ import '../../../core/widgets/country_flag.dart';
 import '../../../data/models/prediction_model.dart';
 import '../../../data/repositories/prediction_repository.dart';
 
-class MptController extends GetxController {
+class MptController extends GetxController with WidgetsBindingObserver {
   final PredictionRepository repository;
   final IAdService adService;
 
@@ -103,6 +104,7 @@ class MptController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     _resolveSegment();
     prediction.value = repository.getPredictionBySegment(currentSegment.value);
     ever(currentSegment, (_) => refreshPrediction(force: true));
@@ -115,7 +117,14 @@ class MptController extends GetxController {
   void onReady() {
     super.onReady();
     _resolveSegment();
-    refreshPrediction();
+    refreshPrediction(force: true);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      refreshPrediction(force: true);
+    }
   }
 
   void _resolveSegment() {
@@ -132,6 +141,7 @@ class MptController extends GetxController {
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     isNavigating.value = false;
     super.onClose();
   }

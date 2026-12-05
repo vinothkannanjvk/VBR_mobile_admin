@@ -72,7 +72,7 @@ class PoolView extends GetView<PoolController> {
                   ),
                 ),
 
-                // Date Pill
+                // Date Pill (always driven by Admin Panel / Backend API)
                 if (pred.date.isNotEmpty) _buildDatePill(pred.date),
 
                 if (controller.isLoading.value && !controller.hasData) ...[

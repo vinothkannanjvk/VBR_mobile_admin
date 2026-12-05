@@ -20,7 +20,11 @@ async function bootstrap() {
   const localUploadDir = configService.get<string>('LOCAL_UPLOAD_DIR', './uploads');
   const swaggerProdServer = configService.get<string>(
     'SWAGGER_PRODUCTION_SERVER_URL',
-    'https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp',
+    'https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr',
+  );
+  const swaggerDirectServer = configService.get<string>(
+    'SWAGGER_DIRECT_SERVER_URL',
+    'https://vbr-api.gentlerock-8d88694a.centralindia.azurecontainerapps.io',
   );
 
   // Security & compression middleware
@@ -90,7 +94,8 @@ async function bootstrap() {
       },
       'JWT-auth',
     )
-    .addServer(swaggerProdServer, 'Unified Web App (/testapp)')
+    .addServer(swaggerProdServer, 'Unified Web App (/vbr)')
+    .addServer(swaggerDirectServer, 'Direct Azure Container App')
     .addServer(`http://localhost:${port}`, 'Local Development')
     .build();
 

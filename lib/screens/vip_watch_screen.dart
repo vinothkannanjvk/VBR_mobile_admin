@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../core/constants/app_constants.dart';
 import '../core/services/session_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/background_scaffold.dart';
@@ -120,7 +121,7 @@ class _VipWatchScreenState extends State<VipWatchScreen> {
       ),
       body: SafeArea(
         child: activeCountry == CountryType.india
-            ? _buildIndiaVipBody(context, '26 / 11 / 2026')
+            ? _buildIndiaVipBody(context, AppConstants.currentDateStr)
             : SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                 child: Column(
@@ -217,7 +218,7 @@ class _VipWatchScreenState extends State<VipWatchScreen> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      '16 / 11 / 26',
+                      AppConstants.currentDateStr,
                       style: GoogleFonts.rajdhani(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -423,7 +424,7 @@ class _VipWatchScreenState extends State<VipWatchScreen> {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    date.contains('2026') ? date : (date.endsWith('/ 26') ? date.replaceFirst('/ 26', '/ 2026') : '26 / 11 / 2026'),
+                    date.isNotEmpty ? date : AppConstants.currentDateStr,
                     style: GoogleFonts.rajdhani(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,

@@ -40,7 +40,7 @@ services:
       JWT_REFRESH_SECRET: local-dev-refresh-secret-change-in-production
       JWT_REFRESH_EXPIRES_IN: 7d
       CORS_ORIGINS: '*'
-      SWAGGER_PRODUCTION_SERVER_URL: https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/testapp
+      SWAGGER_PRODUCTION_SERVER_URL: https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr
     volumes:
       - vbr_uploads:/app/uploads
 

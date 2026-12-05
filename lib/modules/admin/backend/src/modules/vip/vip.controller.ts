@@ -12,8 +12,9 @@ export class VipController {
 
   @Get()
   @ApiOperation({ summary: 'List published VIP numbers for mobile app' })
-  findAll(@Query() query: VipQueryDto) {
-    return this.vipService.findAll(query, true);
+  async findAll(@Query() query: VipQueryDto) {
+    const res = await this.vipService.findAll(query, true);
+    return res.items;
   }
 
   @Get(':segment')

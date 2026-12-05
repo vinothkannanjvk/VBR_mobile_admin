@@ -351,11 +351,20 @@ export class AdminService {
       update: {},
       create: { id: 'default' },
     });
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, '0');
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const yy = String(now.getFullYear()).slice(-2);
+    const liveSlashDate = `${dd} / ${mm} / ${yy}`;
+    const currentDateStr =
+      !settings.currentDateStr || settings.currentDateStr === '16 / 11 / 26'
+        ? liveSlashDate
+        : settings.currentDateStr;
     return {
       supportEmail: settings.supportEmail,
       maintenanceMode: settings.maintenanceMode,
       appVersion: settings.appVersion,
-      currentDateStr: settings.currentDateStr,
+      currentDateStr,
     };
   }
 

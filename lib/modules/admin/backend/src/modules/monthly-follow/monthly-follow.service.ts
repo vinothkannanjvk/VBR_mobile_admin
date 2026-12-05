@@ -20,6 +20,13 @@ export class MonthlyFollowService {
     return undefined;
   }
 
+  private getCurrentMonthYear(): string {
+    return new Date().toLocaleString('en-US', {
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+
   async getMonthlyFollow(query: MonthlyFollowQueryDto) {
     const country = this.normalizeCountry(query.country);
     const whereImages = {
@@ -45,8 +52,9 @@ export class MonthlyFollowService {
       }),
     ]);
 
+    const defaultMonth = this.getCurrentMonthYear();
     return {
-      month: query.month || 'November 2026',
+      month: query.month || numbers[0]?.month || images[0]?.month || defaultMonth,
       image: images[0] || null,
       images,
       numbers: numbers.map((n) => ({
@@ -61,6 +69,7 @@ export class MonthlyFollowService {
   }
 
   async saveFollowImage(dto: SaveFollowImageDto, adminName = 'Admin', adminId?: string) {
+    const defaultMonth = this.getCurrentMonthYear();
     const saved = await this.prisma.monthlyFollowImage.upsert({
       where: { keyName: dto.keyName },
       update: {
@@ -69,7 +78,7 @@ export class MonthlyFollowService {
         title: dto.title,
         imageUrl: dto.imageUrl,
         documentName: dto.documentName,
-        month: dto.month ?? 'November 2026',
+        month: dto.month ?? defaultMonth,
         isActive: dto.isActive ?? true,
       },
       create: {
@@ -79,7 +88,7 @@ export class MonthlyFollowService {
         title: dto.title,
         imageUrl: dto.imageUrl,
         documentName: dto.documentName,
-        month: dto.month ?? 'November 2026',
+        month: dto.month ?? defaultMonth,
         isActive: dto.isActive ?? true,
       },
     });

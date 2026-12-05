@@ -1,3 +1,4 @@
+import '../../core/utils/app_date_utils.dart';
 import '../../core/widgets/country_flag.dart';
 
 class AdminUserActivityItem {
@@ -430,7 +431,7 @@ class AdminResultProofItem {
       countryType: type,
       provider: json['provider']?.toString() ?? 'Magnum / Sports Toto / MPT',
       segment: json['segment']?.toString(),
-      drawDate: (json['draw_date'] ?? json['drawDate'])?.toString() ?? '24 Nov 2026',
+      drawDate: (json['draw_date'] ?? json['drawDate'])?.toString() ?? AppDateUtils.todayDisplayDate(),
       firstPrize: (json['first_prize'] ?? json['firstPrize'])?.toString() ?? '',
       secondPrize: (json['second_prize'] ?? json['secondPrize'])?.toString() ?? '',
       thirdPrize: (json['third_prize'] ?? json['thirdPrize'])?.toString() ?? '',
@@ -563,7 +564,7 @@ class AdminAppContentItem {
       title: json['title'] as String? ?? '',
       content: json['content'] as String? ?? '',
       logoUrl: (json['logo_url'] ?? json['logoUrl']) as String?,
-      updatedAt: (json['updated_at'] ?? json['updatedAt']) as String? ?? '24 Nov 2026',
+      updatedAt: (json['updated_at'] ?? json['updatedAt']) as String? ?? AppDateUtils.todayDisplayDate(),
     );
   }
 

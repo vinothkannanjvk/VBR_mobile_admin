@@ -102,6 +102,11 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
     if (currentMonth.value.trim().isEmpty) {
       _syncMonthFromPredictionRepo();
     }
+    if (!_hasManualMonthSelection && currentMonth.value.trim().isEmpty) {
+      final now = DateTime.now();
+      currentMonth.value = AppDateUtils.currentMonthYear(now);
+      _selectedMonthDate = DateTime(now.year, now.month, 1);
+    }
   }
 
   @override

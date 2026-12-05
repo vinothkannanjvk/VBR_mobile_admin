@@ -3,6 +3,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/services/admin_api_service.dart';
 import '../../core/services/admin_session_service.dart';
 import '../../core/services/api_service.dart';
+import '../../core/utils/app_date_utils.dart';
 import '../../core/widgets/country_flag.dart';
 import '../models/admin_model.dart';
 import '../models/prediction_model.dart';
@@ -46,38 +47,38 @@ class AdminRepository implements IAdminRepository {
 
   // In-memory data store matching screenshot data
   final List<AdminVipItem> _vipItems = [
-    const AdminVipItem(
+    AdminVipItem(
       id: '1',
       country: 'Malaysia',
       countryType: CountryType.malaysia,
       provider: 'Magnum / Sports Toto / MPT',
       segment: 'mpt',
-      date: '24 Nov 2026',
-      numbers: ['0875', '9087', '7806'],
+      date: AppDateUtils.todayDisplayDate(),
+      numbers: const ['0875', '9087', '7806'],
       status: 'Published',
       type: 'Focus',
       todayFocus: '9087',
     ),
-    const AdminVipItem(
+    AdminVipItem(
       id: '2',
       country: 'Singapore',
       countryType: CountryType.singapore,
       provider: 'Singapore 4D',
       segment: 'singapore_pools',
-      date: '24 Nov 2026',
-      numbers: ['5192', '3614', '8835'],
+      date: AppDateUtils.todayDisplayDate(),
+      numbers: const ['5192', '3614', '8835'],
       status: 'Published',
       type: 'Focus',
       todayFocus: '7806',
     ),
-    const AdminVipItem(
+    AdminVipItem(
       id: '3',
       country: 'India',
       countryType: CountryType.india,
       provider: 'Dear and Kerala',
       segment: 'kerala_dear',
-      date: '24 Nov 2026',
-      numbers: ['140', '3140'],
+      date: AppDateUtils.todayDisplayDate(),
+      numbers: const ['140', '3140'],
       status: 'Published',
       type: 'VIP',
       todayFocus: '3140',
@@ -89,122 +90,122 @@ class AdminRepository implements IAdminRepository {
   ];
 
   final List<AdminResultProofItem> _resultItems = [
-    const AdminResultProofItem(
+    AdminResultProofItem(
       id: '1',
       country: 'Malaysia',
       countryType: CountryType.malaysia,
       provider: 'Magnum / Sports Toto / MPT',
       segment: 'mpt',
       type: '4D',
-      drawDate: '24 Nov 2026',
+      drawDate: AppDateUtils.todayDisplayDate(),
       firstPrize: '9087',
       secondPrize: '7806',
       thirdPrize: '0875',
-      caption: 'Magnum 4D Official Results - 24 Nov 2026',
+      caption: 'Magnum 4D Official Results - ${AppDateUtils.todayDisplayDate()}',
       proofUrl: 'assets/images/proof_magnum_24nov.png',
-      documentName: 'Magnum 4D Official Results - 24 Nov 2026.pdf',
+      documentName: 'Magnum 4D Official Results - ${AppDateUtils.todayDisplayDate()}.pdf',
       status: 'Published',
     ),
-    const AdminResultProofItem(
+    AdminResultProofItem(
       id: '2',
       country: 'Singapore',
       countryType: CountryType.singapore,
       provider: 'Singapore 4D',
       segment: 'singapore_pools',
       type: '4D',
-      drawDate: '23 Nov 2026',
+      drawDate: AppDateUtils.todayDisplayDate(),
       firstPrize: '5192',
       secondPrize: '3614',
       thirdPrize: '8835',
-      caption: 'Singapore 4D Official Results - 23 Nov 2026',
+      caption: 'Singapore 4D Official Results - ${AppDateUtils.todayDisplayDate()}',
       proofUrl: 'assets/images/proof_sg_23nov.png',
-      documentName: 'Singapore 4D Official Results - 23 Nov 2026.pdf',
+      documentName: 'Singapore 4D Official Results - ${AppDateUtils.todayDisplayDate()}.pdf',
       status: 'Published',
     ),
-    const AdminResultProofItem(
+    AdminResultProofItem(
       id: '3',
       country: 'India',
       countryType: CountryType.india,
       provider: 'India (Kerala)',
       segment: 'kerala_dear',
       type: '4D',
-      drawDate: '23 Nov 2026',
+      drawDate: AppDateUtils.todayDisplayDate(),
       firstPrize: '7625',
       secondPrize: '9876',
       thirdPrize: '4567',
-      caption: 'Kerala Lottery Official Results - 23 Nov 2026',
+      caption: 'Kerala Lottery Official Results - ${AppDateUtils.todayDisplayDate()}',
       proofUrl: 'assets/images/proof_kerala_23nov.png',
-      documentName: 'Kerala Lottery Official Results - 23 Nov 2026.pdf',
+      documentName: 'Kerala Lottery Official Results - ${AppDateUtils.todayDisplayDate()}.pdf',
       status: 'Draft',
     ),
   ];
 
   final List<AdminNotificationItem> _notificationItems = [
-    const AdminNotificationItem(
+    AdminNotificationItem(
       id: '1',
       title: "Today's 4D Prediction",
       message: "Today's focus number is 9087. Check the prediction list now!",
       audience: 'All Countries',
       scheduledAt: '—',
-      sentAt: '24 Nov 2026, 10:30 AM',
+      sentAt: '${AppDateUtils.todayDisplayDate()}, 10:30 AM',
       status: 'Sent',
     ),
-    const AdminNotificationItem(
+    AdminNotificationItem(
       id: '2',
       title: 'New VIP Numbers Available',
       message: 'Exclusive VIP numbers updated for Malaysia Magnum & Sports Toto.',
       audience: 'Malaysia',
       scheduledAt: '—',
-      sentAt: '23 Nov 2026, 09:00 AM',
+      sentAt: '${AppDateUtils.todayDisplayDate()}, 09:00 AM',
       status: 'Sent',
     ),
-    const AdminNotificationItem(
+    AdminNotificationItem(
       id: '3',
       title: 'Draw Result Update',
       message: 'Official Singapore 4D winning results published with certified proof.',
       audience: 'Singapore',
       scheduledAt: '—',
-      sentAt: '23 Nov 2026, 08:45 AM',
+      sentAt: '${AppDateUtils.todayDisplayDate()}, 08:45 AM',
       status: 'Sent',
     ),
   ];
 
   final Map<String, AdminAppContentItem> _appContents = {
-    'about_us': const AdminAppContentItem(
+    'about_us': AdminAppContentItem(
       id: '1',
       contentType: 'about_us',
       title: 'About Us',
       content:
           'VBR is a prediction and results information platform providing 3D and 4D prediction numbers, VIP numbers and official draw results with proof. Our goal is to deliver accurate, timely and easy-to-access information for our users.',
       logoUrl: 'assets/images/vbr_logo.png',
-      updatedAt: '24 Nov 2026',
+      updatedAt: AppDateUtils.todayDisplayDate(),
     ),
-    'welcome': const AdminAppContentItem(
+    'welcome': AdminAppContentItem(
       id: '2',
       contentType: 'welcome',
       title: 'Welcome to VBR',
       content:
           'Welcome to VBR – 3D & 4D Prediction Analyst! Your trusted daily forecast companion for Malaysia, Singapore, and India lottery draws.',
       logoUrl: 'assets/images/vbr_logo.png',
-      updatedAt: '24 Nov 2026',
+      updatedAt: AppDateUtils.todayDisplayDate(),
     ),
-    'terms': const AdminAppContentItem(
+    'terms': AdminAppContentItem(
       id: '3',
       contentType: 'terms',
       title: 'Terms and Conditions',
       content:
           'Please read these terms and conditions carefully before using VBR. All prediction numbers are provided for informational and analytical purposes only.',
       logoUrl: 'assets/images/vbr_logo.png',
-      updatedAt: '24 Nov 2026',
+      updatedAt: AppDateUtils.todayDisplayDate(),
     ),
-    'privacy': const AdminAppContentItem(
+    'privacy': AdminAppContentItem(
       id: '4',
       contentType: 'privacy',
       title: 'Privacy Policy',
       content:
           'We value your privacy. VBR does not sell or distribute personal information to third parties. Data is used strictly for personalized experience.',
       logoUrl: 'assets/images/vbr_logo.png',
-      updatedAt: '24 Nov 2026',
+      updatedAt: AppDateUtils.todayDisplayDate(),
     ),
   };
 
@@ -601,8 +602,8 @@ class AdminRepository implements IAdminRepository {
       title: title,
       message: message,
       audience: audience,
-      scheduledAt: isScheduled ? (scheduledTime ?? '24 Nov 2026, 10:30 AM') : '—',
-      sentAt: isScheduled ? '—' : '24 Nov 2026, 10:30 AM',
+      scheduledAt: isScheduled ? (scheduledTime ?? AppDateUtils.todayTimestampDisplay()) : '—',
+      sentAt: isScheduled ? '—' : AppDateUtils.todayTimestampDisplay(),
       status: isScheduled ? 'Scheduled' : 'Sent',
     );
     _notificationItems.insert(0, newItem);
@@ -630,7 +631,7 @@ class AdminRepository implements IAdminRepository {
           contentType: contentType,
           title: titleStr,
           content: '',
-          updatedAt: '24 Nov 2026',
+          updatedAt: AppDateUtils.todayDisplayDate(),
         );
   }
 
@@ -769,69 +770,69 @@ class AdminRepository implements IAdminRepository {
   }
 
   final Map<String, PredictionModel> _predictionItems = {
-    'mpt': const PredictionModel(
+    'mpt': PredictionModel(
       id: 'mpt_malaysia',
       segment: 'mpt',
       country: CountryType.malaysia,
       countryName: 'Malaysia',
       date: AppConstants.currentDateStr,
-      baseNumbers: ['0875', '9081', '7806', '1780', '7820', '3807', '8704'],
-      numbers3D: ['087', '908', '780', '178', '782', '380', '870'],
+      baseNumbers: const ['0875', '9081', '7806', '1780', '7820', '3807', '8704'],
+      numbers3D: const ['087', '908', '780', '178', '782', '380', '870'],
       extra3D: '087',
       todayFocus: '9087',
       focusLabel: 'MPT',
       status: 'Published',
     ),
-    'daily_draw': const PredictionModel(
+    'daily_draw': PredictionModel(
       id: 'daily_draw_malaysia',
       segment: 'daily_draw',
       country: CountryType.malaysia,
       countryName: 'Malaysia',
       date: AppConstants.currentDateStr,
-      baseNumbers: ['1234', '5678', '9012', '3456', '7890', '2345', '6789'],
-      numbers3D: ['123', '567', '901', '345', '789', '234', '678'],
+      baseNumbers: const ['1234', '5678', '9012', '3456', '7890', '2345', '6789'],
+      numbers3D: const ['123', '567', '901', '345', '789', '234', '678'],
       extra3D: '567',
       todayFocus: '5678',
       focusLabel: 'GD / 9L',
       status: 'Published',
     ),
-    'east_malaysia': const PredictionModel(
+    'east_malaysia': PredictionModel(
       id: 'east_malaysia',
       segment: 'east_malaysia',
       country: CountryType.malaysia,
       countryName: 'Malaysia',
       date: AppConstants.currentDateStr,
-      baseNumbers: ['4321', '8765', '2109', '6543', '0987', '5432', '9876'],
-      numbers3D: ['432', '876', '210', '654', '098', '543', '987'],
+      baseNumbers: const ['4321', '8765', '2109', '6543', '0987', '5432', '9876'],
+      numbers3D: const ['432', '876', '210', '654', '098', '543', '987'],
       extra3D: '432',
       todayFocus: '4321',
       focusLabel: 'Sabah / Sarawak / Sandakan',
       status: 'Published',
     ),
-    'singapore_pools': const PredictionModel(
+    'singapore_pools': PredictionModel(
       id: 'singapore_pools',
       segment: 'singapore_pools',
       country: CountryType.singapore,
       countryName: 'Singapore Pools',
       date: AppConstants.currentDateStr,
-      baseNumbers: ['0875', '9087', '7806', '1780', '7820', '3807', '8704'],
-      numbers3D: ['1', '23', '456'],
+      baseNumbers: const ['0875', '9087', '7806', '1780', '7820', '3807', '8704'],
+      numbers3D: const ['1', '23', '456'],
       todayFocus: '7806',
       focusLabel: 'Singapore Pools',
       extra3D: '1',
       status: 'Published',
     ),
-    'kerala_dear': const PredictionModel(
+    'kerala_dear': PredictionModel(
       id: 'kerala_dear',
       segment: 'kerala_dear',
       country: CountryType.india,
       countryName: 'India',
       date: AppConstants.currentDateStr,
-      baseNumbers: ['5192', '9087', '3614', '8835'],
+      baseNumbers: const ['5192', '9087', '3614', '8835'],
       todayFocus: '9087',
       focusLabel: 'Kerala Dear',
-      abcNumbers: ['192', '087', '614', '835'],
-      numbers4D: ['5192', '9087', '3614', '8835'],
+      abcNumbers: const ['192', '087', '614', '835'],
+      numbers4D: const ['5192', '9087', '3614', '8835'],
       status: 'Published',
     ),
   };

@@ -92,4 +92,37 @@ class AppDateUtils {
   static DateTime addMonths(DateTime base, int deltaMonths) {
     return DateTime(base.year, base.month + deltaMonths, 1);
   }
+
+  /// Formats [date] (defaults to `DateTime.now()`) as 'dd / MM / yy' (e.g. '05 / 12 / 26').
+  static String todaySlashDate([DateTime? date]) {
+    final d = date ?? DateTime.now();
+    final dd = d.day.toString().padLeft(2, '0');
+    final mm = d.month.toString().padLeft(2, '0');
+    final yy = (d.year % 100).toString().padLeft(2, '0');
+    return '$dd / $mm / $yy';
+  }
+
+  /// Formats [date] (defaults to `DateTime.now()`) as 'dd MMM yyyy' (e.g. '05 Dec 2026').
+  static String todayDisplayDate([DateTime? date]) {
+    final d = date ?? DateTime.now();
+    final dd = d.day.toString().padLeft(2, '0');
+    final mmm = _shortMonths[d.month - 1];
+    return '$dd $mmm ${d.year}';
+  }
+
+  /// Formats [date] (defaults to `DateTime.now()`) as 'dd MMM yyyy, hh:mm AM/PM'.
+  static String todayTimestampDisplay([DateTime? date]) {
+    final d = date ?? DateTime.now();
+    final base = todayDisplayDate(d);
+    final hour12 = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    final hh = hour12.toString().padLeft(2, '0');
+    final min = d.minute.toString().padLeft(2, '0');
+    final ampm = d.hour >= 12 ? 'PM' : 'AM';
+    return '$base, $hh:$min $ampm';
+  }
+
+  /// Returns current month & year as 'MMMM yyyy' (e.g. 'December 2026').
+  static String currentMonthYear([DateTime? date]) {
+    return formatMonthYear(date ?? DateTime.now());
+  }
 }

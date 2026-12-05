@@ -311,13 +311,17 @@ class VipWatchView extends GetView<VipWatchController> {
             shaderCallback: (bounds) => const LinearGradient(
               colors: [Color(0xFFFFF9C4), Color(0xFFFFD54F), Color(0xFFFF9800)],
             ).createShader(bounds),
-            child: Text(
-              controller.todayFocusNumber,
-              style: GoogleFonts.rajdhani(
-                fontSize: 48,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 4.0,
-                color: Colors.white,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                controller.todayFocusNumber,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.rajdhani(
+                  fontSize: 48,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 4.0,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),

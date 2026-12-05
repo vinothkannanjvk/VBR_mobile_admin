@@ -88,6 +88,10 @@ class ResultsRepository {
     if (provider.apiService == null) return null;
     final data = await provider.fetchMonthlyFollow(segment: segment, country: country);
     if (data != null && data['images'] is Map) {
+      if (segment != null && segment.isNotEmpty) {
+        _monthlyFollowImages.remove(segment);
+        _monthlyFollowImages.remove('Malaysia_$segment');
+      }
       final imgs = data['images'] as Map;
       imgs.forEach((k, v) {
         if (v != null) {

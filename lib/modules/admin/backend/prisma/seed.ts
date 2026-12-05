@@ -10,7 +10,65 @@ import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
 
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+const FULL_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+function formatSlashDate(d: Date): string {
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = String(d.getFullYear()).slice(-2);
+  return `${day} / ${month} / ${year}`;
+}
+
+function formatDisplayDate(d: Date): string {
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = SHORT_MONTHS[d.getMonth()];
+  const year = d.getFullYear();
+  return `${day} ${month} ${year}`;
+}
+
+function formatMonthYear(d: Date): string {
+  return `${FULL_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function daysAgo(days: number): Date {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d;
+}
+
 async function main() {
+  const now = new Date();
+  const todaySlash = formatSlashDate(now);
+  const todayDisplay = formatDisplayDate(now);
+  const yesterdayDisplay = formatDisplayDate(daysAgo(1));
+  const currentMonthYear = formatMonthYear(now);
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'admin123';
   const userPassword = process.env.SEED_USER_PASSWORD || 'password123';
 
@@ -220,7 +278,7 @@ async function main() {
       supportEmail: 'support@vbr.com',
       maintenanceMode: false,
       appVersion: '1.0.0',
-      currentDateStr: '16 / 11 / 26',
+      currentDateStr: todaySlash,
     },
   });
 
@@ -274,7 +332,7 @@ async function main() {
       segment: 'mpt',
       country: CountryCode.malaysia,
       countryName: 'Malaysia',
-      date: '16 / 11 / 26',
+      date: todaySlash,
       baseNumbers: ['0875', '9081', '7806', '1780', '7820', '3807', '8704'],
       numbers3D: ['087', '908', '780', '178', '782', '380', '870'],
       extra3D: '087',
@@ -288,7 +346,7 @@ async function main() {
       segment: 'daily_draw',
       country: CountryCode.malaysia,
       countryName: 'Malaysia',
-      date: '16 / 11 / 26',
+      date: todaySlash,
       baseNumbers: ['1234', '5678', '9012', '3456', '7890', '2345', '6789'],
       numbers3D: ['123', '567', '901', '345', '789', '234', '678'],
       extra3D: '567',
@@ -302,7 +360,7 @@ async function main() {
       segment: 'east_malaysia',
       country: CountryCode.malaysia,
       countryName: 'Malaysia',
-      date: '16 / 11 / 26',
+      date: todaySlash,
       baseNumbers: ['4321', '8765', '2109', '6543', '0987', '5432', '9876'],
       numbers3D: ['432', '876', '210', '654', '098', '543', '987'],
       extra3D: '432',
@@ -316,7 +374,7 @@ async function main() {
       segment: 'singapore_pools',
       country: CountryCode.singapore,
       countryName: 'Singapore Pools',
-      date: '16 / 11 / 26',
+      date: todaySlash,
       baseNumbers: ['0875', '9087', '7806', '1780', '7820', '3807', '8704'],
       numbers3D: ['087', '908', '780'],
       extra3D: '087',
@@ -330,7 +388,7 @@ async function main() {
       segment: 'kerala_dear',
       country: CountryCode.india,
       countryName: 'India',
-      date: '16 / 11 / 26',
+      date: todaySlash,
       baseNumbers: ['5192', '9087', '3614', '8835'],
       numbers3D: ['192', '087', '614', '835'],
       extra3D: '192',
@@ -357,7 +415,7 @@ async function main() {
       countryType: CountryCode.malaysia,
       provider: 'Magnum / Sports Toto / MPT',
       segment: 'mpt',
-      date: '24 Nov 2026',
+      date: todayDisplay,
       numbers: ['0875', '9087', '7806'],
       numbers3D: ['087', '908', '780'],
       status: PublishStatus.Published,
@@ -369,7 +427,7 @@ async function main() {
       countryType: CountryCode.malaysia,
       provider: 'Daily Draw Grand Dragon / 9 Lotto',
       segment: 'daily_draw',
-      date: '24 Nov 2026',
+      date: todayDisplay,
       numbers: ['1234', '5678', '9012'],
       numbers3D: ['123', '567', '901'],
       status: PublishStatus.Published,
@@ -381,7 +439,7 @@ async function main() {
       countryType: CountryCode.malaysia,
       provider: 'Sabah 88, Sarawak, Sandakan',
       segment: 'east_malaysia',
-      date: '24 Nov 2026',
+      date: todayDisplay,
       numbers: ['4321', '8765', '2109'],
       numbers3D: ['432', '876', '210'],
       status: PublishStatus.Published,
@@ -393,7 +451,7 @@ async function main() {
       countryType: CountryCode.singapore,
       provider: 'Singapore 4D',
       segment: 'singapore_pools',
-      date: '24 Nov 2026',
+      date: todayDisplay,
       numbers: ['5192', '3614', '8835'],
       numbers3D: ['192', '614', '835'],
       status: PublishStatus.Published,
@@ -405,7 +463,7 @@ async function main() {
       countryType: CountryCode.india,
       provider: 'Dear and Kerala',
       segment: 'kerala_dear',
-      date: '24 Nov 2026',
+      date: todayDisplay,
       numbers: ['140', '3140'],
       numbers3D: ['140', '192', '087'],
       status: PublishStatus.Published,
@@ -440,7 +498,7 @@ async function main() {
       title: 'Magnum, Da Ma Cai, Sports Toto, MPT',
       imageUrl: 'assets/images/monthly_follow_daily_draw.jpg',
       documentName: 'MPT_Follow_Number.jpg',
-      month: 'November 2026',
+      month: currentMonthYear,
     },
     {
       keyName: 'Malaysia_daily_draw',
@@ -449,7 +507,7 @@ async function main() {
       title: 'Daily Draw Grand Dragon / 9 Lotto',
       imageUrl: 'assets/images/monthly_follow_daily_draw.jpg',
       documentName: 'Grand_Dragon_Follow_Number.jpg',
-      month: 'November 2026',
+      month: currentMonthYear,
     },
     {
       keyName: 'Malaysia_east_malaysia',
@@ -458,7 +516,7 @@ async function main() {
       title: 'Sabah 88, Sarawak, Sandakan',
       imageUrl: 'assets/images/monthly_follow_daily_draw.jpg',
       documentName: 'East_Malaysia_Follow_Number.jpg',
-      month: 'November 2026',
+      month: currentMonthYear,
     },
     {
       keyName: 'Singapore',
@@ -467,7 +525,7 @@ async function main() {
       title: 'Singapore Pools',
       imageUrl: 'assets/images/monthly_follow_daily_draw.jpg',
       documentName: 'Singapore_Pools_Follow_Number.jpg',
-      month: 'November 2026',
+      month: currentMonthYear,
     },
   ];
 
@@ -481,25 +539,26 @@ async function main() {
 
   const existingFollowNums = await prisma.monthlyFollowNumber.count();
   if (existingFollowNums === 0) {
+    const shortMon = SHORT_MONTHS[now.getMonth()];
     const followNums = [
-      { dateLabel: '01 Nov', number: '9087' },
-      { dateLabel: '02 Nov', number: '7806' },
-      { dateLabel: '03 Nov', number: '8704' },
-      { dateLabel: '04 Nov', number: '1780' },
-      { dateLabel: '05 Nov', number: '7820' },
-      { dateLabel: '06 Nov', number: '3807' },
-      { dateLabel: '07 Nov', number: '0875' },
-      { dateLabel: '08 Nov', number: '4912' },
-      { dateLabel: '09 Nov', number: '6283' },
-      { dateLabel: '10 Nov', number: '5190' },
-      { dateLabel: '11 Nov', number: '3741' },
-      { dateLabel: '12 Nov', number: '8264' },
+      { dateLabel: `01 ${shortMon}`, number: '9087' },
+      { dateLabel: `02 ${shortMon}`, number: '7806' },
+      { dateLabel: `03 ${shortMon}`, number: '8704' },
+      { dateLabel: `04 ${shortMon}`, number: '1780' },
+      { dateLabel: `05 ${shortMon}`, number: '7820' },
+      { dateLabel: `06 ${shortMon}`, number: '3807' },
+      { dateLabel: `07 ${shortMon}`, number: '0875' },
+      { dateLabel: `08 ${shortMon}`, number: '4912' },
+      { dateLabel: `09 ${shortMon}`, number: '6283' },
+      { dateLabel: `10 ${shortMon}`, number: '5190' },
+      { dateLabel: `11 ${shortMon}`, number: '3741' },
+      { dateLabel: `12 ${shortMon}`, number: '8264' },
     ];
     await prisma.monthlyFollowNumber.createMany({
       data: followNums.map((item, idx) => ({
         country: CountryCode.malaysia,
         segment: 'mpt',
-        month: 'November 2026',
+        month: currentMonthYear,
         dateLabel: item.dateLabel,
         number: item.number,
         sortOrder: idx + 1,
@@ -518,7 +577,7 @@ async function main() {
           provider: 'Magnum / Sports Toto / MPT',
           segment: 'mpt',
           type: '4D',
-          drawDate: '24 Nov 2026',
+          drawDate: todayDisplay,
           firstPrize: '9087',
           secondPrize: '7806',
           thirdPrize: '0875',
@@ -526,8 +585,8 @@ async function main() {
           prize: '1st: 9087',
           filterCategory: 'Malaysia',
           proofUrl: 'assets/images/proof_magnum_24nov.png',
-          documentName: 'Magnum 4D Official Results - 24 Nov 2026.pdf',
-          caption: 'Magnum 4D Official Results - 24 Nov 2026',
+          documentName: `Magnum 4D Official Results - ${todayDisplay}.pdf`,
+          caption: `Magnum 4D Official Results - ${todayDisplay}`,
           isLatest: true,
           status: PublishStatus.Published,
         },
@@ -537,7 +596,7 @@ async function main() {
           provider: 'Magnum / Sports Toto / MPT',
           segment: 'mpt',
           type: '3D',
-          drawDate: '24 Nov 2026',
+          drawDate: todayDisplay,
           firstPrize: '087',
           secondPrize: '908',
           thirdPrize: '780',
@@ -545,8 +604,8 @@ async function main() {
           prize: '1st: 087',
           filterCategory: 'Malaysia',
           proofUrl: 'assets/images/proof_magnum_24nov.png',
-          documentName: 'Magnum 3D Official Results - 24 Nov 2026.pdf',
-          caption: 'Magnum 3D Official Results - 24 Nov 2026',
+          documentName: `Magnum 3D Official Results - ${todayDisplay}.pdf`,
+          caption: `Magnum 3D Official Results - ${todayDisplay}`,
           isLatest: false,
           status: PublishStatus.Published,
         },
@@ -556,7 +615,7 @@ async function main() {
           provider: 'Singapore 4D',
           segment: 'singapore_pools',
           type: '4D',
-          drawDate: '23 Nov 2026',
+          drawDate: yesterdayDisplay,
           firstPrize: '5192',
           secondPrize: '3614',
           thirdPrize: '8835',
@@ -564,8 +623,8 @@ async function main() {
           prize: '1st: 5192',
           filterCategory: 'Singapore',
           proofUrl: 'assets/images/proof_sg_23nov.png',
-          documentName: 'Singapore 4D Official Results - 23 Nov 2026.pdf',
-          caption: 'Singapore 4D Official Results - 23 Nov 2026',
+          documentName: `Singapore 4D Official Results - ${yesterdayDisplay}.pdf`,
+          caption: `Singapore 4D Official Results - ${yesterdayDisplay}`,
           isLatest: true,
           status: PublishStatus.Published,
         },
@@ -575,7 +634,7 @@ async function main() {
           provider: 'India (Kerala)',
           segment: 'kerala_dear',
           type: '4D',
-          drawDate: '23 Nov 2026',
+          drawDate: yesterdayDisplay,
           firstPrize: '7625',
           secondPrize: '9876',
           thirdPrize: '4567',
@@ -583,8 +642,8 @@ async function main() {
           prize: '1st: 7625',
           filterCategory: 'India',
           proofUrl: 'assets/images/proof_kerala_23nov.png',
-          documentName: 'Kerala Lottery Official Results - 23 Nov 2026.pdf',
-          caption: 'Kerala Lottery Official Results - 23 Nov 2026',
+          documentName: `Kerala Lottery Official Results - ${yesterdayDisplay}.pdf`,
+          caption: `Kerala Lottery Official Results - ${yesterdayDisplay}`,
           isLatest: true,
           status: PublishStatus.Published,
         },
@@ -599,7 +658,7 @@ async function main() {
         {
           country: CountryCode.malaysia,
           segment: 'mpt',
-          date: '15 Nov 2025',
+          date: todayDisplay,
           market: 'Malaysia 4D (Magnum)',
           predicted: '1234',
           result: '1st Prize: 1234',
@@ -610,7 +669,7 @@ async function main() {
         {
           country: CountryCode.singapore,
           segment: 'singapore_pools',
-          date: '14 Nov 2025',
+          date: yesterdayDisplay,
           market: 'Singapore Pools (4D)',
           predicted: '5678',
           result: '1st Prize: 5678',
@@ -621,7 +680,7 @@ async function main() {
         {
           country: CountryCode.india,
           segment: 'kerala_dear',
-          date: '13 Nov 2025',
+          date: formatDisplayDate(daysAgo(2)),
           market: 'Kerala Dear Lottery',
           predicted: '9876',
           result: 'Super Prize: 9876',
@@ -632,7 +691,7 @@ async function main() {
         {
           country: CountryCode.malaysia,
           segment: 'mpt',
-          date: '12 Nov 2025',
+          date: formatDisplayDate(daysAgo(3)),
           market: 'Sports Toto 4D',
           predicted: '9087',
           result: 'Top Focus: 9087',
@@ -654,7 +713,7 @@ async function main() {
           message: "Today's focus number is 9087. Check the prediction list now!",
           audience: 'All Countries',
           scheduledAt: '—',
-          sentAt: '24 Nov 2026, 10:30 AM',
+          sentAt: `${todayDisplay}, 10:30 AM`,
           status: NotificationStatus.Sent,
           iconType: 'prediction',
           iconColor: '#FFD54F',
@@ -665,7 +724,7 @@ async function main() {
           message: 'Exclusive VIP numbers updated for Malaysia Magnum & Sports Toto.',
           audience: 'Malaysia',
           scheduledAt: '—',
-          sentAt: '23 Nov 2026, 09:00 AM',
+          sentAt: `${yesterdayDisplay}, 09:00 AM`,
           status: NotificationStatus.Sent,
           iconType: 'vip',
           iconColor: '#FFC107',
@@ -676,7 +735,7 @@ async function main() {
           message: 'Official Singapore 4D winning results published with certified proof.',
           audience: 'Singapore',
           scheduledAt: '—',
-          sentAt: '23 Nov 2026, 08:45 AM',
+          sentAt: `${yesterdayDisplay}, 08:45 AM`,
           status: NotificationStatus.Sent,
           iconType: 'result',
           iconColor: '#FF9800',

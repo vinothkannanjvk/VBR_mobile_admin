@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/services/admin_api_service.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/image_picker_service.dart';
+import '../../../core/utils/app_date_utils.dart';
 import '../../../core/widgets/country_flag.dart';
 import '../../../data/models/admin_model.dart';
 import '../../../data/models/prediction_model.dart';
@@ -109,6 +110,12 @@ class AdminController extends GetxController {
   final RxString indiaVipAbc = '140'.obs;
   final RxString indiaVipAbAcBc = '10, 14, 40'.obs;
   final RxString indiaVip4D = '3140'.obs;
+  final RxMap<String, String> indiaVipStored = <String, String>{
+    'allBoard': '0',
+    'abc': '140',
+    'abAcBc': '10, 14, 40',
+    'd4': '3140',
+  }.obs;
 
   // 3. Results & Proof State
   final List<String> availableResultCountries = const ['Malaysia', 'Singapore', 'India'];
@@ -160,7 +167,7 @@ class AdminController extends GetxController {
   final RxString selectedResultCountry = 'Malaysia'.obs;
   final RxString selectedResultMalaysiaSegment = 'all'.obs; // 'all', 'mpt', 'daily_draw', 'east_malaysia'
   final RxString selectedResultProvider = 'Magnum / Sports Toto / MPT'.obs;
-  final RxString resultDrawDate = '24 Nov 2026'.obs;
+  final RxString resultDrawDate = AppDateUtils.todayDisplayDate().obs;
   final RxString resultType = '4D'.obs; // '3D' or '4D'
   final RxString resultStatus = 'Published'.obs; // 'Draft' or 'Published'
   final RxString selectedEditingResultId = ''.obs;
@@ -168,10 +175,10 @@ class AdminController extends GetxController {
   final TextEditingController secondPrizeController = TextEditingController(text: '7806');
   final TextEditingController thirdPrizeController = TextEditingController(text: '0875');
   final TextEditingController proofCaptionController = TextEditingController(
-    text: 'Magnum 4D Official Results - 24 Nov 2026',
+    text: 'Magnum 4D Official Results - ${AppDateUtils.todayDisplayDate()}',
   );
   final RxBool hasProofUploaded = true.obs;
-  final RxString proofDocumentName = 'Magnum 4D Official Results - 24 Nov 2026.pdf'.obs;
+  final RxString proofDocumentName = 'Magnum 4D Official Results - ${AppDateUtils.todayDisplayDate()}.pdf'.obs;
   final RxString proofUrl = 'assets/images/proof_magnum_24nov.png'.obs;
   final RxMap<String, AdminResultProofItem> resultsStore = <String, AdminResultProofItem>{}.obs;
 
@@ -185,7 +192,7 @@ class AdminController extends GetxController {
   );
   final RxString notifAudience = 'All Countries'.obs;
   final RxBool isScheduleDelivery = false.obs;
-  final RxString scheduledDate = '24 Nov 2026'.obs;
+  final RxString scheduledDate = AppDateUtils.todayDisplayDate().obs;
   final RxString scheduledTime = '10:30 AM'.obs;
 
   // 5. App Content State
@@ -596,16 +603,28 @@ class AdminController extends GetxController {
         if (v.numbers3D.isNotEmpty) {
           vipStoreBySegmentAndType['${segKey}_3D'] = List<String>.from(v.numbers3D);
         }
-        if (syncInputs && cLower.contains('india')) {
-          if (v.allBoard != null && v.allBoard!.isNotEmpty) indiaVipAllBoard.value = v.allBoard!;
-          if (v.abc != null && v.abc!.isNotEmpty) indiaVipAbc.value = v.abc!;
-          if (v.abAcBc != null && v.abAcBc!.isNotEmpty) indiaVipAbAcBc.value = v.abAcBc!;
-          if (v.d4 != null && v.d4!.isNotEmpty) indiaVip4D.value = v.d4!;
-          if (selectedVipCountry.value == 'India') {
-            indiaVipAllBoardController.text = indiaVipAllBoard.value;
-            indiaVipAbcController.text = indiaVipAbc.value;
-            indiaVipAbAcBcController.text = indiaVipAbAcBc.value;
-            indiaVip4DController.text = indiaVip4D.value;
+        if (cLower.contains('india')) {
+          if (v.allBoard != null && v.allBoard!.isNotEmpty) {
+            indiaVipStored['allBoard'] = v.allBoard!;
+            if (syncInputs) indiaVipAllBoard.value = v.allBoard!;
+          }
+          if (v.abc != null && v.abc!.isNotEmpty) {
+            indiaVipStored['abc'] = v.abc!;
+            if (syncInputs) indiaVipAbc.value = v.abc!;
+          }
+          if (v.abAcBc != null && v.abAcBc!.isNotEmpty) {
+            indiaVipStored['abAcBc'] = v.abAcBc!;
+            if (syncInputs) indiaVipAbAcBc.value = v.abAcBc!;
+          }
+          if (v.d4 != null && v.d4!.isNotEmpty) {
+            indiaVipStored['d4'] = v.d4!;
+            if (syncInputs) indiaVip4D.value = v.d4!;
+          }
+          if (syncInputs && selectedVipCountry.value == 'India') {
+            indiaVipAllBoardController.text = indiaVipStored['allBoard'] ?? '';
+            indiaVipAbcController.text = indiaVipStored['abc'] ?? '';
+            indiaVipAbAcBcController.text = indiaVipStored['abAcBc'] ?? '';
+            indiaVip4DController.text = indiaVipStored['d4'] ?? '';
           }
         }
       }
@@ -619,7 +638,7 @@ class AdminController extends GetxController {
         final seg = selectedVipCountry.value == 'Malaysia'
             ? selectedVipMalaysiaSegment.value
             : (selectedVipCountry.value == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
-        vipDate.value = predictionsBySegment[seg]?.date ?? '';
+        vipDate.value = predictionsBySegment[seg]?.date ?? AppDateUtils.todayDisplayDate();
       }
     } catch (e) {
       debugPrint('[AdminController] loadVipNumbers error: $e');
@@ -631,7 +650,7 @@ class AdminController extends GetxController {
     if (clean.isEmpty) return;
     vipDate.value = clean;
     vipDateBySegment[currentVipSegmentKey] = clean;
-    await _saveVipWithStatus(vipStatus.value);
+    await _saveVipWithStatus(vipStatus.value, preserveStoredWhenInputsEmpty: true);
   }
 
   void setVipCountry(String country) {
@@ -798,7 +817,10 @@ class AdminController extends GetxController {
     return true;
   }
 
-  Future<void> _saveVipWithStatus(String status) async {
+  Future<void> _saveVipWithStatus(
+    String status, {
+    bool preserveStoredWhenInputsEmpty = false,
+  }) async {
     final isIndia = selectedVipCountry.value == 'India';
     CountryType type = CountryType.malaysia;
     if (selectedVipCountry.value == 'Singapore') {
@@ -811,15 +833,29 @@ class AdminController extends GetxController {
         ? selectedVipMalaysiaSegment.value
         : (selectedVipCountry.value == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
 
-    final focus = vipTodayFocusController.text.trim();
-    final allBoardVal = indiaVipAllBoardController.text.trim();
-    final abcVal = indiaVipAbcController.text.trim();
-    final abAcBcVal = indiaVipAbAcBcController.text.trim();
-    final d4Val = indiaVip4DController.text.trim();
+    var focus = vipTodayFocusController.text.trim();
+    if (preserveStoredWhenInputsEmpty && focus.isEmpty) {
+      focus = vipTodayFocusStore[currentVipSegmentKey] ?? '';
+    }
+    var allBoardVal = indiaVipAllBoardController.text.trim();
+    var abcVal = indiaVipAbcController.text.trim();
+    var abAcBcVal = indiaVipAbAcBcController.text.trim();
+    var d4Val = indiaVip4DController.text.trim();
+    if (preserveStoredWhenInputsEmpty && isIndia) {
+      if (allBoardVal.isEmpty) allBoardVal = indiaVipStored['allBoard'] ?? '';
+      if (abcVal.isEmpty) abcVal = indiaVipStored['abc'] ?? '';
+      if (abAcBcVal.isEmpty) abAcBcVal = indiaVipStored['abAcBc'] ?? '';
+      if (d4Val.isEmpty) d4Val = indiaVipStored['d4'] ?? '';
+    }
 
     if (!isIndia) {
       vipTodayFocusStore[currentVipSegmentKey] = focus;
       vipTodayFocus.value = focus;
+    } else {
+      indiaVipStored['allBoard'] = allBoardVal;
+      indiaVipStored['abc'] = abcVal;
+      indiaVipStored['abAcBc'] = abAcBcVal;
+      indiaVipStored['d4'] = d4Val;
     }
 
     // Update in-memory predictionsBySegment
@@ -857,6 +893,12 @@ class AdminController extends GetxController {
 
     final vip3DList = List<String>.from(vipStoreBySegmentAndType['${currentVipSegmentKey}_3D'] ?? const []);
     final vip4DList = List<String>.from(vipStoreBySegmentAndType['${currentVipSegmentKey}_4D'] ?? vipNumbers);
+    final combinedNumbers = isIndia
+        ? [allBoardVal, abcVal, abAcBcVal, d4Val]
+        : [
+            if (focus.isNotEmpty) focus,
+            ...vip4DList.where((n) => n != focus),
+          ];
 
     final item = AdminVipItem(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -864,8 +906,8 @@ class AdminController extends GetxController {
       countryType: type,
       provider: selectedVipProvider.value,
       segment: seg,
-      date: vipDate.value,
-      numbers: isIndia ? [allBoardVal, abcVal, abAcBcVal, d4Val] : (vip4DList.isNotEmpty ? vip4DList : [focus, ...vipNumbers]),
+      date: vipDate.value.isNotEmpty ? vipDate.value : AppDateUtils.todayDisplayDate(),
+      numbers: combinedNumbers,
       numbers3D: isIndia ? const [] : vip3DList,
       status: status,
       type: isIndia ? 'VIP' : 'Focus',
@@ -1013,165 +1055,166 @@ class AdminController extends GetxController {
   }
 
   void _initResultsStore() {
+    final today = AppDateUtils.todayDisplayDate();
     resultsStore.assignAll({
-      'Malaysia_mpt_4D': const AdminResultProofItem(
+      'Malaysia_mpt_4D': AdminResultProofItem(
         id: '1',
         country: 'Malaysia',
         countryType: CountryType.malaysia,
         provider: 'Magnum / Sports Toto / MPT',
         segment: 'mpt',
         type: '4D',
-        drawDate: '24 Nov 2026',
+        drawDate: today,
         firstPrize: '9087',
         secondPrize: '7806',
         thirdPrize: '0875',
-        caption: 'Magnum 4D Official Results - 24 Nov 2026',
+        caption: 'Magnum 4D Official Results - $today',
         proofUrl: 'assets/images/proof_magnum_24nov.png',
-        documentName: 'Magnum 4D Official Results - 24 Nov 2026.pdf',
+        documentName: 'Magnum 4D Official Results - $today.pdf',
         status: 'Published',
       ),
-      'Malaysia_mpt_3D': const AdminResultProofItem(
+      'Malaysia_mpt_3D': AdminResultProofItem(
         id: 'mpt_3d',
         country: 'Malaysia',
         countryType: CountryType.malaysia,
         provider: 'Magnum / Sports Toto / MPT',
         segment: 'mpt',
         type: '3D',
-        drawDate: '24 Nov 2026',
+        drawDate: today,
         firstPrize: '087',
         secondPrize: '908',
         thirdPrize: '780',
-        caption: 'Magnum 3D Official Results - 24 Nov 2026',
+        caption: 'Magnum 3D Official Results - $today',
         proofUrl: 'assets/images/proof_magnum_24nov.png',
-        documentName: 'Magnum 3D Official Results - 24 Nov 2026.pdf',
+        documentName: 'Magnum 3D Official Results - $today.pdf',
         status: 'Published',
       ),
-      'Malaysia_daily_draw_4D': const AdminResultProofItem(
+      'Malaysia_daily_draw_4D': AdminResultProofItem(
         id: 'daily_draw_4d',
         country: 'Malaysia',
         countryType: CountryType.malaysia,
         provider: 'Daily Draw Grand Dragon / 9 Lotto',
         segment: 'daily_draw',
         type: '4D',
-        drawDate: '24 Nov 2026',
+        drawDate: today,
         firstPrize: '1234',
         secondPrize: '5678',
         thirdPrize: '9012',
-        caption: 'Grand Dragon / 9 Lotto 4D Results - 24 Nov 2026',
+        caption: 'Grand Dragon / 9 Lotto 4D Results - $today',
         proofUrl: 'assets/images/proof_uploaded.png',
-        documentName: 'Grand Dragon 4D Results - 24 Nov 2026.pdf',
+        documentName: 'Grand Dragon 4D Results - $today.pdf',
         status: 'Published',
       ),
-      'Malaysia_daily_draw_3D': const AdminResultProofItem(
+      'Malaysia_daily_draw_3D': AdminResultProofItem(
         id: 'daily_draw_3d',
         country: 'Malaysia',
         countryType: CountryType.malaysia,
         provider: 'Daily Draw Grand Dragon / 9 Lotto',
         segment: 'daily_draw',
         type: '3D',
-        drawDate: '24 Nov 2026',
+        drawDate: today,
         firstPrize: '234',
         secondPrize: '678',
         thirdPrize: '012',
-        caption: 'Grand Dragon / 9 Lotto 3D Results - 24 Nov 2026',
+        caption: 'Grand Dragon / 9 Lotto 3D Results - $today',
         proofUrl: 'assets/images/proof_uploaded.png',
-        documentName: 'Grand Dragon 3D Results - 24 Nov 2026.pdf',
+        documentName: 'Grand Dragon 3D Results - $today.pdf',
         status: 'Published',
       ),
-      'Malaysia_east_malaysia_4D': const AdminResultProofItem(
+      'Malaysia_east_malaysia_4D': AdminResultProofItem(
         id: 'east_malaysia_4d',
         country: 'Malaysia',
         countryType: CountryType.malaysia,
         provider: 'Sabah 88, Sarawak, Sandakan',
         segment: 'east_malaysia',
         type: '4D',
-        drawDate: '24 Nov 2026',
+        drawDate: today,
         firstPrize: '4321',
         secondPrize: '8765',
         thirdPrize: '2109',
-        caption: 'East Malaysia Official Results - 24 Nov 2026',
+        caption: 'East Malaysia Official Results - $today',
         proofUrl: 'assets/images/proof_uploaded.png',
-        documentName: 'Sabah 88 4D Results - 24 Nov 2026.pdf',
+        documentName: 'Sabah 88 4D Results - $today.pdf',
         status: 'Published',
       ),
-      'Malaysia_east_malaysia_3D': const AdminResultProofItem(
+      'Malaysia_east_malaysia_3D': AdminResultProofItem(
         id: 'east_malaysia_3d',
         country: 'Malaysia',
         countryType: CountryType.malaysia,
         provider: 'Sabah 88, Sarawak, Sandakan',
         segment: 'east_malaysia',
         type: '3D',
-        drawDate: '24 Nov 2026',
+        drawDate: today,
         firstPrize: '321',
         secondPrize: '765',
         thirdPrize: '109',
-        caption: 'East Malaysia 3D Results - 24 Nov 2026',
+        caption: 'East Malaysia 3D Results - $today',
         proofUrl: 'assets/images/proof_uploaded.png',
-        documentName: 'Sabah 88 3D Results - 24 Nov 2026.pdf',
+        documentName: 'Sabah 88 3D Results - $today.pdf',
         status: 'Published',
       ),
-      'Singapore_singapore_pools_4D': const AdminResultProofItem(
+      'Singapore_singapore_pools_4D': AdminResultProofItem(
         id: '2',
         country: 'Singapore',
         countryType: CountryType.singapore,
         provider: 'Singapore 4D',
         segment: 'singapore_pools',
         type: '4D',
-        drawDate: '23 Nov 2026',
+        drawDate: today,
         firstPrize: '5192',
         secondPrize: '3614',
         thirdPrize: '8835',
-        caption: 'Singapore 4D Official Results - 23 Nov 2026',
+        caption: 'Singapore 4D Official Results - $today',
         proofUrl: 'assets/images/proof_sg_23nov.png',
-        documentName: 'Singapore 4D Official Results - 23 Nov 2026.pdf',
+        documentName: 'Singapore 4D Official Results - $today.pdf',
         status: 'Published',
       ),
-      'Singapore_singapore_pools_3D': const AdminResultProofItem(
+      'Singapore_singapore_pools_3D': AdminResultProofItem(
         id: 'sg_3d',
         country: 'Singapore',
         countryType: CountryType.singapore,
         provider: 'Singapore 4D',
         segment: 'singapore_pools',
         type: '3D',
-        drawDate: '23 Nov 2026',
+        drawDate: today,
         firstPrize: '192',
         secondPrize: '614',
         thirdPrize: '835',
-        caption: 'Singapore 3D Official Results - 23 Nov 2026',
+        caption: 'Singapore 3D Official Results - $today',
         proofUrl: 'assets/images/proof_sg_23nov.png',
-        documentName: 'Singapore 3D Official Results - 23 Nov 2026.pdf',
+        documentName: 'Singapore 3D Official Results - $today.pdf',
         status: 'Published',
       ),
-      'India_kerala_dear_4D': const AdminResultProofItem(
+      'India_kerala_dear_4D': AdminResultProofItem(
         id: '3',
         country: 'India',
         countryType: CountryType.india,
         provider: 'India (Kerala)',
         segment: 'kerala_dear',
         type: '4D',
-        drawDate: '23 Nov 2026',
+        drawDate: today,
         firstPrize: '7625',
         secondPrize: '9876',
         thirdPrize: '4567',
-        caption: 'Kerala Lottery Official Results - 23 Nov 2026',
+        caption: 'Kerala Lottery Official Results - $today',
         proofUrl: 'assets/images/proof_kerala_23nov.png',
-        documentName: 'Kerala Lottery Official Results - 23 Nov 2026.pdf',
+        documentName: 'Kerala Lottery Official Results - $today.pdf',
         status: 'Draft',
       ),
-      'India_kerala_dear_3D': const AdminResultProofItem(
+      'India_kerala_dear_3D': AdminResultProofItem(
         id: 'in_3d',
         country: 'India',
         countryType: CountryType.india,
         provider: 'India (Kerala)',
         segment: 'kerala_dear',
         type: '3D',
-        drawDate: '23 Nov 2026',
+        drawDate: today,
         firstPrize: '625',
         secondPrize: '876',
         thirdPrize: '567',
-        caption: 'Kerala Lottery 3D Results - 23 Nov 2026',
+        caption: 'Kerala Lottery 3D Results - $today',
         proofUrl: 'assets/images/proof_kerala_23nov.png',
-        documentName: 'Kerala Lottery 3D Results - 23 Nov 2026.pdf',
+        documentName: 'Kerala Lottery 3D Results - $today.pdf',
         status: 'Draft',
       ),
     });
@@ -1286,7 +1329,7 @@ class AdminController extends GetxController {
       final List<dynamic> imgs = (unwrapped is Map && unwrapped['images'] is List)
           ? unwrapped['images'] as List<dynamic>
           : const [];
-      if (imgs.isEmpty) return;
+      if (Get.testMode && imgs.isEmpty) return;
       for (final key in segmentMonthlyFollowImages.keys.toList()) {
         segmentMonthlyFollowImages[key] = '';
         segmentMonthlyFollowDocNames[key] = '';
@@ -1323,7 +1366,17 @@ class AdminController extends GetxController {
       final res = await api.getProofs();
       if (!res.isOk) return;
       final items = ApiService.unwrapList(res.body);
-      if (items.isEmpty) return;
+      if (Get.testMode && items.isEmpty) return;
+      if (!Get.testMode) {
+        for (final key in segmentProofImages.keys.toList()) {
+          segmentProofImages[key] = null;
+          segmentProofDocNames[key] = null;
+        }
+        for (final key in countryProofImages.keys.toList()) {
+          countryProofImages[key] = null;
+          countryProofDocNames[key] = null;
+        }
+      }
       for (final raw in items) {
         if (raw is! Map) continue;
         final seg = raw['segment']?.toString() ?? '';
@@ -1828,32 +1881,41 @@ class AdminController extends GetxController {
       type = CountryType.india;
     }
 
+    final existing = resultsStore[currentResultStorageKey];
+    final today = AppDateUtils.todayDisplayDate();
     final item = AdminResultProofItem(
-      id: 'proof_${key.toLowerCase()}',
+      id: existing?.id ?? 'proof_${key.toLowerCase()}',
       country: country,
       countryType: type,
       provider: _getSegmentDisplayName(key),
       segment: seg,
-      drawDate: AppConstants.currentDateStr,
-      firstPrize: firstPrizeController.text.isNotEmpty ? firstPrizeController.text : '9087',
-      secondPrize: secondPrizeController.text.isNotEmpty ? secondPrizeController.text : '7806',
-      thirdPrize: thirdPrizeController.text.isNotEmpty ? thirdPrizeController.text : '0875',
+      drawDate: existing?.drawDate.isNotEmpty == true ? existing!.drawDate : today,
+      firstPrize: firstPrizeController.text.isNotEmpty
+          ? firstPrizeController.text
+          : (existing?.firstPrize ?? '9087'),
+      secondPrize: secondPrizeController.text.isNotEmpty
+          ? secondPrizeController.text
+          : (existing?.secondPrize ?? '7806'),
+      thirdPrize: thirdPrizeController.text.isNotEmpty
+          ? thirdPrizeController.text
+          : (existing?.thirdPrize ?? '0875'),
       caption: '${_getSegmentDisplayName(key)} Official Result Proof',
       proofUrl: currentProof,
       documentName: docName,
       status: 'Published',
-      type: '4D',
+      type: existing?.type ?? '4D',
     );
 
-    await repository.saveResult(item);
+    final saved = await repository.saveResult(item);
+    resultsStore[currentResultStorageKey] = saved;
 
     // Sync with mobile ResultsRepository
     final rRepo = resultsRepository ?? (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);
     if (rRepo != null) {
       rRepo.addOrUpdateProof({
-        'date': AppConstants.currentDateStr,
+        'date': saved.drawDate,
         'market': _getSegmentDisplayName(key),
-        'predicted': item.firstPrize,
+        'predicted': saved.firstPrize,
         'result': 'Proof: $docName',
         'status': '100% DIRECT HIT',
         'badgeColor': AppColors.goldPrimary,
@@ -1974,9 +2036,9 @@ class AdminController extends GetxController {
       type: resultType.value,
     );
 
-    await repository.saveResult(item);
-    resultsStore[currentResultStorageKey] = item;
-    selectedEditingResultId.value = item.id;
+    final saved = await repository.saveResult(item);
+    resultsStore[currentResultStorageKey] = saved;
+    selectedEditingResultId.value = saved.id;
 
     // Sync with mobile ResultsRepository
     final rRepo = resultsRepository ?? (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);
@@ -2115,7 +2177,7 @@ class AdminController extends GetxController {
       title: contentTitleController.text.trim(),
       content: contentBodyController.text.trim(),
       logoUrl: contentLogoUrl.value,
-      updatedAt: '24 Nov 2026',
+      updatedAt: AppDateUtils.todayDisplayDate(),
     );
 
     await repository.saveContent(item);
@@ -2258,77 +2320,77 @@ class AdminController extends GetxController {
 
     // Ensure defaults exist for all 3 Malaysia segments, Singapore, and India
     if (!predictionsBySegment.containsKey('mpt')) {
-      predictionsBySegment['mpt'] = const PredictionModel(
+      predictionsBySegment['mpt'] = PredictionModel(
         id: 'mpt_malaysia',
         segment: 'mpt',
         country: CountryType.malaysia,
         countryName: 'Malaysia',
         date: AppConstants.currentDateStr,
-        baseNumbers: ['0875', '9081', '7806', '1780', '7820', '3807', '8704'],
+        baseNumbers: const ['0875', '9081', '7806', '1780', '7820', '3807', '8704'],
         todayFocus: '9087',
         focusLabel: 'MPT',
-        numbers3D: ['087', '908', '780', '178', '782', '380', '870'],
+        numbers3D: const ['087', '908', '780', '178', '782', '380', '870'],
         extra3D: '087',
         status: 'Published',
       );
     }
     if (!predictionsBySegment.containsKey('daily_draw')) {
-      predictionsBySegment['daily_draw'] = const PredictionModel(
+      predictionsBySegment['daily_draw'] = PredictionModel(
         id: 'daily_draw_malaysia',
         segment: 'daily_draw',
         country: CountryType.malaysia,
         countryName: 'Malaysia',
         date: AppConstants.currentDateStr,
-        baseNumbers: ['1234', '5678', '9012', '3456', '7890', '2345', '6789'],
+        baseNumbers: const ['1234', '5678', '9012', '3456', '7890', '2345', '6789'],
         todayFocus: '5678',
         focusLabel: 'GD / 9L',
-        numbers3D: ['123', '567', '901', '345', '789', '234', '678'],
+        numbers3D: const ['123', '567', '901', '345', '789', '234', '678'],
         extra3D: '567',
         status: 'Published',
       );
     }
     if (!predictionsBySegment.containsKey('east_malaysia')) {
-      predictionsBySegment['east_malaysia'] = const PredictionModel(
+      predictionsBySegment['east_malaysia'] = PredictionModel(
         id: 'east_malaysia',
         segment: 'east_malaysia',
         country: CountryType.malaysia,
         countryName: 'Malaysia',
         date: AppConstants.currentDateStr,
-        baseNumbers: ['4321', '8765', '2109', '6543', '0987', '5432', '9876'],
+        baseNumbers: const ['4321', '8765', '2109', '6543', '0987', '5432', '9876'],
         todayFocus: '4321',
         focusLabel: 'Sabah / Sarawak / Sandakan',
-        numbers3D: ['432', '876', '210', '654', '098', '543', '987'],
+        numbers3D: const ['432', '876', '210', '654', '098', '543', '987'],
         extra3D: '432',
         status: 'Published',
       );
     }
     if (!predictionsBySegment.containsKey('singapore_pools')) {
-      predictionsBySegment['singapore_pools'] = const PredictionModel(
+      predictionsBySegment['singapore_pools'] = PredictionModel(
         id: 'singapore_pools',
         segment: 'singapore_pools',
         country: CountryType.singapore,
         countryName: 'Singapore Pools',
         date: AppConstants.currentDateStr,
-        baseNumbers: ['0875', '9087', '7806', '1780', '7820', '3807', '8704'],
+        baseNumbers: const ['0875', '9087', '7806', '1780', '7820', '3807', '8704'],
         todayFocus: '7806',
         focusLabel: 'Singapore Pools',
-        numbers3D: ['1', '23', '456'],
+        numbers3D: const ['1', '23', '456'],
         extra3D: '1',
         status: 'Published',
       );
     }
     if (!predictionsBySegment.containsKey('kerala_dear')) {
-      predictionsBySegment['kerala_dear'] = const PredictionModel(
+      predictionsBySegment['kerala_dear'] = PredictionModel(
         id: 'kerala_dear',
         segment: 'kerala_dear',
         country: CountryType.india,
         countryName: 'India',
         date: AppConstants.currentDateStr,
-        baseNumbers: ['5192', '9087', '3614', '8835'],
+        baseNumbers: const ['5192', '9087', '3614', '8835'],
         todayFocus: '9087',
         focusLabel: 'Kerala Dear',
-        abcNumbers: ['192', '087', '614', '835'],
-        numbers4D: ['5192', '9087', '3614', '8835'],
+        abcNumbers: const ['192', '087', '614', '835'],
+        numbers4D: const ['5192', '9087', '3614', '8835'],
         status: 'Published',
       );
     }
@@ -2400,40 +2462,24 @@ class AdminController extends GetxController {
           : (model.numbers4D ?? []);
       predictionBaseNumbers.assignAll(baseList);
 
-      final d3List = (model.numbers3D != null && model.numbers3D!.isNotEmpty)
+      final d3List = (model.numbers3D != null)
           ? model.numbers3D!
           : (model.abcNumbers != null && model.abcNumbers!.isNotEmpty)
               ? model.abcNumbers!
               : (model.extra3D != null && model.extra3D!.isNotEmpty)
                   ? [model.extra3D!]
                   : <String>[];
-      if (d3List.isNotEmpty) {
-        prediction3DNumbers.assignAll(d3List);
-      } else {
-        if (key == 'daily_draw') {
-          prediction3DNumbers.assignAll(['123', '567', '901', '345', '789', '234', '678']);
-        } else if (key == 'east_malaysia') {
-          prediction3DNumbers.assignAll(['432', '876', '210', '654', '098', '543', '987']);
-        } else if (key == 'singapore_pools') {
-          prediction3DNumbers.assignAll(['1', '23', '456']);
-        } else {
-          prediction3DNumbers.assignAll(['087', '908', '780', '178', '782', '380', '870']);
-        }
-      }
+      prediction3DNumbers.assignAll(d3List);
 
-      final abcList = (model.abcNumbers != null && model.abcNumbers!.isNotEmpty)
+      final abcList = (model.abcNumbers != null)
           ? model.abcNumbers!
-          : (model.numbers3D != null && model.numbers3D!.isNotEmpty)
-              ? model.numbers3D!
-              : <String>[];
-      predictionAbcNumbers.assignAll(abcList.isNotEmpty ? abcList : ['192', '087', '614', '835']);
+          : (model.numbers3D ?? <String>[]);
+      predictionAbcNumbers.assignAll(abcList);
 
-      final d4List = (model.numbers4D != null && model.numbers4D!.isNotEmpty)
+      final d4List = (model.numbers4D != null)
           ? model.numbers4D!
-          : (model.baseNumbers.isNotEmpty)
-              ? model.baseNumbers
-              : <String>[];
-      prediction4DNumbers.assignAll(d4List.isNotEmpty ? d4List : ['5192', '9087', '3614', '8835']);
+          : model.baseNumbers;
+      prediction4DNumbers.assignAll(d4List);
 
       if (prediction3DNumbers.isNotEmpty) {
         extra3DController.text = prediction3DNumbers.first;
@@ -2477,8 +2523,8 @@ class AdminController extends GetxController {
     if (trimmed.isEmpty) {
       return "Today's focus number cannot be empty";
     }
-    if (!RegExp(r'^\d+$').hasMatch(trimmed)) {
-      return "Focus number must contain only numeric digits";
+    if (!RegExp(r'^\d+(?:\s*,\s*\d+)*$').hasMatch(trimmed)) {
+      return "Focus number must contain only numeric digits (comma-separated for multiple)";
     }
     return null;
   }

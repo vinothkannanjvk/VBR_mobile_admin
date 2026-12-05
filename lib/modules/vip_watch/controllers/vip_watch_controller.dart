@@ -460,7 +460,9 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
             (cLower.contains('singapore')
                 ? 'singapore_pools'
                 : (cLower.contains('india') ? 'kerala_dear' : 'mpt'));
-        final focus = v.todayFocus ?? (v.numbers.isNotEmpty ? v.numbers.first : null);
+        final focus = (v.todayFocus != null && v.todayFocus!.trim().isNotEmpty)
+            ? v.todayFocus!.trim()
+            : (v.numbers.isNotEmpty ? v.numbers.join(', ') : null);
         if (focus != null && focus.isNotEmpty && !seenSegments.contains(seg)) {
           seenSegments.add(seg);
           todayFocusBySegment[seg] = focus;

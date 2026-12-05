@@ -19,6 +19,7 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
   final RxBool isLoading = false.obs;
   final RxBool isUpdating = false.obs;
   final RxnString errorMessage = RxnString();
+  int _loadGeneration = 0;
 
   int get unreadCount => notifications.where((n) => !n.isRead).length;
 
@@ -65,7 +66,8 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
   }
 
   Future<void> loadNotifications({bool showLoading = true}) async {
-    if (isLoading.value) return;
+    if (isLoading.value && !showLoading) return;
+    final gen = ++_loadGeneration;
     if (showLoading || notifications.isEmpty) {
       isLoading.value = true;
     }
@@ -73,18 +75,23 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
     try {
       final country = sessionService?.selectedCountry.value;
       final live = await repository.fetchNotifications(country: country);
+      if (gen != _loadGeneration) return;
       if (notifications.isNotEmpty && live.isNotEmpty) {
         final existingIds = notifications.map((e) => e.id).toSet();
         final newItems = live.where((e) => !existingIds.contains(e.id)).toList();
-        for (final item in newItems) {
-          triggerPushNotificationAlert(item);
+        if (newItems.isNotEmpty) {
+          triggerPushNotificationAlert(newItems.first);
         }
       }
       notifications.assignAll(live);
     } catch (_) {
-      errorMessage.value = 'Unable to fetch the latest notifications.';
+      if (gen == _loadGeneration && (showLoading || notifications.isEmpty)) {
+        errorMessage.value = 'Unable to fetch the latest notifications.';
+      }
     } finally {
-      isLoading.value = false;
+      if (gen == _loadGeneration) {
+        isLoading.value = false;
+      }
     }
   }
 

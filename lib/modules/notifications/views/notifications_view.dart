@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/widgets/app_banner_ad_widget.dart';
 import '../../../core/widgets/app_top_bar.dart';
 import '../../../core/widgets/background_scaffold.dart';
 import '../controllers/notifications_controller.dart';
@@ -12,7 +13,17 @@ class NotificationsView extends GetView<NotificationsController> {
   @override
   Widget build(BuildContext context) {
     return BackgroundScaffold(
-      showBottomBannerAd: true,
+      bottomNavigationBar: const SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppBannerAdWidget(
+              margin: EdgeInsets.only(bottom: 4),
+            ),
+          ],
+        ),
+      ),
       appBar: const AppTopBar(
         title: 'Notifications',
         showBackButton: true,

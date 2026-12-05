@@ -4,7 +4,8 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as compression from 'compression';
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
+import * as fs from 'fs';
 import helmet from 'helmet';
 import * as path from 'path';
 import { AppModule } from './app.module';
@@ -68,6 +69,12 @@ async function bootstrap() {
     prefix: '/uploads',
   });
 
+  // Serve bundled Flutter Web Admin Panel from ./public if present
+  const publicDir = path.resolve(process.cwd(), 'public');
+  if (fs.existsSync(publicDir)) {
+    app.useStaticAssets(publicDir);
+  }
+
   // Global prefix excluding liveness/readiness health endpoints
   app.setGlobalPrefix(apiPrefix, {
     exclude: [
@@ -94,7 +101,7 @@ async function bootstrap() {
       },
       'JWT-auth',
     )
-    .addServer(swaggerProdServer, 'Unified Web App (/vbr)')
+    .addServer(swaggerProdServer, 'Unified Gateway (/vbr)')
     .addServer(swaggerDirectServer, 'Direct Azure Container App')
     .addServer(`http://localhost:${port}`, 'Local Development')
     .build();
@@ -112,6 +119,28 @@ async function bootstrap() {
   expressApp.get(['/docs', '/swagger'], (_req: Request, res: Response) => {
     res.redirect(302, '/api/docs');
   });
+
+  // SPA fallback for Flutter Web Admin routes
+  if (fs.existsSync(publicDir)) {
+    const indexHtmlPath = path.join(publicDir, 'index.html');
+    const apiPathPrefix = `/${apiPrefix}`;
+    expressApp.use((req: Request, res: Response, next: NextFunction) => {
+      if (req.method !== 'GET') return next();
+      if (
+        req.path.startsWith(apiPathPrefix) ||
+        req.path.startsWith('/api/docs') ||
+        req.path.startsWith('/health') ||
+        req.path.startsWith('/uploads')
+      ) {
+        return next();
+      }
+      if (path.extname(req.path)) return next();
+      if (fs.existsSync(indexHtmlPath)) {
+        return res.sendFile(indexHtmlPath);
+      }
+      return next();
+    });
+  }
 
   app.enableShutdownHooks();
   await app.listen(port, '0.0.0.0');

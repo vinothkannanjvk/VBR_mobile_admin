@@ -11,8 +11,10 @@ class ApiConstants {
     'API_BASE_URL',
     defaultValue: '',
   );
+  static const String sharedGatewayBase =
+      'https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net';
   static const String azureProductionUrl =
-      'https://vbr-api.gentlerock-8d88694a.centralindia.azurecontainerapps.io/api/v1';
+      '$sharedGatewayBase/vbr/api/v1';
 
   // Active API base URL (Active on port 4000 in local dev)
   static String get baseUrl {

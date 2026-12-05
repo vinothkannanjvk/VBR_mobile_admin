@@ -6,12 +6,15 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   private readonly logger = new Logger(PrismaService.name);
 
   async onModuleInit(): Promise<void> {
+    if (!process.env.DATABASE_URL) {
+      this.logger.warn('DATABASE_URL is not set; skipping initial PostgreSQL connect');
+      return;
+    }
     try {
       await this.$connect();
       this.logger.log('Connected to PostgreSQL via Prisma');
     } catch (error) {
       this.logger.error('Failed to connect to PostgreSQL on startup', error);
-      throw error;
     }
   }
 

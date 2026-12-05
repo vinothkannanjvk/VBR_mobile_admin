@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
-import '../../../core/services/session_service.dart';
 import '../../../data/repositories/results_repository.dart';
 
 class ResultProofController extends GetxController with WidgetsBindingObserver {
@@ -25,6 +24,12 @@ class ResultProofController extends GetxController with WidgetsBindingObserver {
   @override
   void onReady() {
     super.onReady();
+    syncFromNavigationArguments();
+  }
+
+  /// Re-resolves selected country filter and refreshes proofs on navigation.
+  void syncFromNavigationArguments({dynamic args}) {
+    _resolveInitialCountry(explicitArgs: args);
     refreshProofs(force: true);
   }
 
@@ -41,24 +46,19 @@ class ResultProofController extends GetxController with WidgetsBindingObserver {
     super.onClose();
   }
 
-  void _resolveInitialCountry() {
-    if (Get.arguments != null) {
-      if (Get.arguments is Map && (Get.arguments as Map)['country'] != null) {
-        final c = (Get.arguments as Map)['country'].toString();
+  void _resolveInitialCountry({dynamic explicitArgs}) {
+    final args = explicitArgs ?? Get.arguments;
+    if (args != null) {
+      if (args is Map && args['country'] != null) {
+        final c = args['country'].toString();
         selectedCountry.value = _normalizeCountryName(c);
         return;
-      } else if (Get.arguments is String) {
-        selectedCountry.value = _normalizeCountryName(Get.arguments as String);
+      } else if (args is String) {
+        selectedCountry.value = _normalizeCountryName(args);
         return;
       }
     }
-    if (Get.isRegistered<SessionService>()) {
-      final session = Get.find<SessionService>();
-      final saved = session.selectedCountry.value;
-      if (saved != null && saved.isNotEmpty) {
-        selectedCountry.value = _normalizeCountryName(saved);
-      }
-    }
+    selectedCountry.value = 'All';
   }
 
   String _normalizeCountryName(String c) {

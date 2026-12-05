@@ -7,6 +7,19 @@ import '../controllers/vip_watch_controller.dart';
 class VipWatchBinding extends Bindings {
   @override
   void dependencies() {
+    if (Get.isRegistered<VipWatchController>()) {
+      final args = Get.arguments;
+      final params = Map<String, String?>.from(Get.parameters);
+      Future.microtask(() {
+        if (Get.isRegistered<VipWatchController>()) {
+          Get.find<VipWatchController>().syncFromNavigationArguments(
+            args: args,
+            parameters: params,
+          );
+        }
+      });
+      return;
+    }
     Get.lazyPut<VipWatchController>(
       () => VipWatchController(
         repository: Get.find<PredictionRepository>(),

@@ -37,7 +37,9 @@ class SelectCountryController extends GetxController {
 
   void _navigateWithInterstitialAd({
     String? countryKey,
+    String? segmentKey,
     required String route,
+    dynamic arguments,
   }) {
     if (isNavigating.value) return;
     isNavigating.value = true;
@@ -45,11 +47,14 @@ class SelectCountryController extends GetxController {
     if (countryKey != null) {
       sessionService.updateSelectedCountry(countryKey);
     }
+    if (segmentKey != null) {
+      sessionService.updateSelectedSegment(segmentKey);
+    }
 
     adService.showInterstitialAd(
       onComplete: () {
         isNavigating.value = false;
-        Get.toNamed(route);
+        Get.toNamed(route, arguments: arguments, preventDuplicates: false);
         // Preload ad again for when user returns to select country
         adService.loadInterstitialAd();
       },
@@ -61,6 +66,7 @@ class SelectCountryController extends GetxController {
     _navigateWithInterstitialAd(
       countryKey: 'malaysia',
       route: AppRoutes.countryHome,
+      arguments: {'country': 'malaysia'},
     );
   }
 
@@ -68,7 +74,9 @@ class SelectCountryController extends GetxController {
   void onSelectSingapore() {
     _navigateWithInterstitialAd(
       countryKey: 'singapore',
+      segmentKey: 'singapore_pools',
       route: AppRoutes.pool,
+      arguments: {'country': 'singapore', 'segment': 'singapore_pools'},
     );
   }
 
@@ -76,7 +84,9 @@ class SelectCountryController extends GetxController {
   void onSelectIndia() {
     _navigateWithInterstitialAd(
       countryKey: 'india',
+      segmentKey: 'kerala_dear',
       route: AppRoutes.indiaHome,
+      arguments: {'country': 'india', 'segment': 'kerala_dear'},
     );
   }
 
@@ -85,6 +95,7 @@ class SelectCountryController extends GetxController {
   void onSelectResultProof() {
     _navigateWithInterstitialAd(
       route: AppRoutes.resultProof,
+      arguments: {'country': 'All'},
     );
   }
 }

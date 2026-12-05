@@ -116,8 +116,17 @@ class MptController extends GetxController with WidgetsBindingObserver {
   @override
   void onReady() {
     super.onReady();
-    _resolveSegment();
-    refreshPrediction(force: true);
+    syncFromNavigationArguments();
+  }
+
+  /// Syncs segment and prediction state from active GetX route arguments / session.
+  void syncFromNavigationArguments({dynamic args}) {
+    final prevSeg = currentSegment.value;
+    _resolveSegment(explicitArgs: args);
+    prediction.value = repository.getPredictionBySegment(currentSegment.value);
+    if (prevSeg != currentSegment.value || !hasData) {
+      refreshPrediction(force: true);
+    }
   }
 
   @override
@@ -127,8 +136,8 @@ class MptController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  void _resolveSegment() {
-    final args = Get.arguments;
+  void _resolveSegment({dynamic explicitArgs}) {
+    final args = explicitArgs ?? Get.arguments;
     if (args is Map && args.containsKey('segment')) {
       currentSegment.value = args['segment'] as String;
     } else if (args is String && args.isNotEmpty) {
@@ -184,6 +193,7 @@ class MptController extends GetxController with WidgetsBindingObserver {
             'segment': currentSegment.value,
             'segmentName': segmentDisplayName,
           },
+          preventDuplicates: false,
         );
         // Preload next interstitial ad
         adService.loadInterstitialAd();
@@ -210,6 +220,7 @@ class MptController extends GetxController with WidgetsBindingObserver {
             'segment': currentSegment.value,
             'segmentName': segmentDisplayName,
           },
+          preventDuplicates: false,
         );
         // Preload next interstitial ad
         adService.loadInterstitialAd();

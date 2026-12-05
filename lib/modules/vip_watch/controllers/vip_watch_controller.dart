@@ -261,14 +261,17 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
     resolveCountryFromNavigation();
-    loadVipData();
   }
 
   @override
   void onReady() {
     super.onReady();
-    resolveCountryFromNavigation();
-    loadVipData(force: true);
+    syncFromNavigationArguments();
+  }
+
+  /// Syncs active country and segment whenever navigating back to VIP Watch.
+  void syncFromNavigationArguments({dynamic args, Map<String, String?>? parameters}) {
+    resolveCountryFromNavigation(explicitArgs: args, explicitParams: parameters);
   }
 
   @override
@@ -285,62 +288,28 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
     super.onClose();
   }
 
-  /// Resolves the selected country dynamically from GetX navigation arguments,
-  /// parameters, or global SessionService.
-  void resolveCountryFromNavigation() {
-    // 1. Check Get.arguments
-    if (Get.arguments != null) {
-      if (Get.arguments is CountryType) {
-        setCountry(Get.arguments as CountryType);
-      } else if (Get.arguments is String) {
-        setCountryFromString(Get.arguments as String);
-      } else if (Get.arguments is Map) {
-        final map = Get.arguments as Map;
-        if (map['country'] != null) {
-          setCountryFromString(map['country'].toString());
-        } else if (map['countryType'] is CountryType) {
-          setCountry(map['countryType'] as CountryType);
-        } else if (map['countryName'] != null) {
-          setCountryFromString(map['countryName'].toString());
-        }
-        if (map['segment'] != null) {
-          selectedSegment.value = map['segment'].toString();
-        }
-        if (map['type'] != null) {
-          selectedType.value = map['type'].toString();
-        }
-      }
-    }
-
-    // 2. Check Get.parameters
-    if (Get.parameters.containsKey('country') && Get.parameters['country'] != null) {
-      setCountryFromString(Get.parameters['country']!);
-    }
-    if (Get.parameters.containsKey('segment') && Get.parameters['segment'] != null) {
-      selectedSegment.value = Get.parameters['segment']!;
-    }
-
-    // 3. Check SessionService
-    if (Get.isRegistered<SessionService>()) {
-      final session = Get.find<SessionService>();
-      final saved = session.selectedCountry.value;
-      final savedSeg = session.selectedSegment.value;
-      if (savedSeg != null && savedSeg.isNotEmpty && (Get.arguments == null || !(Get.arguments is Map && (Get.arguments as Map).containsKey('segment')))) {
-        selectedSegment.value = savedSeg;
-      }
-      if (saved != null && saved.isNotEmpty && Get.arguments == null) {
-        setCountryFromString(saved);
-        return;
-      }
-    }
-
-    if (Get.arguments != null) return;
-
-    // 4. Default fallback to Malaysia
-    setCountry(CountryType.malaysia);
+  CountryType _parseCountry(String countryStr) {
+    final lower = countryStr.toLowerCase().trim();
+    if (lower.contains('singapore')) return CountryType.singapore;
+    if (lower.contains('india') || lower.contains('kerala')) return CountryType.india;
+    return CountryType.malaysia;
   }
 
-  void setCountry(CountryType country) {
+  String _normalizeSegmentForCountry(CountryType country, String? rawSeg) {
+    if (country == CountryType.singapore) return 'singapore_pools';
+    if (country == CountryType.india) return 'kerala_dear';
+    final seg = (rawSeg ?? '').trim().toLowerCase();
+    if (seg == 'daily_draw' || seg == 'east_malaysia' || seg == 'mpt') {
+      return seg;
+    }
+    final existing = selectedSegment.value.trim().toLowerCase();
+    if (existing == 'daily_draw' || existing == 'east_malaysia' || existing == 'mpt') {
+      return existing;
+    }
+    return 'mpt';
+  }
+
+  void _applyCountry(CountryType country) {
     selectedCountry.value = country;
     switch (country) {
       case CountryType.malaysia:
@@ -353,18 +322,74 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
         countryName.value = 'India';
         break;
     }
+  }
+
+  /// Resolves the selected country and segment dynamically from GetX navigation
+  /// arguments, parameters, or global SessionService before fetching VIP data.
+  void resolveCountryFromNavigation({dynamic explicitArgs, Map<String, String?>? explicitParams}) {
+    CountryType? resolvedCountry;
+    String? resolvedSegment;
+
+    // 1. Check Get.arguments
+    final args = explicitArgs ?? Get.arguments;
+    if (args != null) {
+      if (args is CountryType) {
+        resolvedCountry = args;
+      } else if (args is String) {
+        resolvedCountry = _parseCountry(args);
+      } else if (args is Map) {
+        if (args['country'] != null) {
+          resolvedCountry = _parseCountry(args['country'].toString());
+        } else if (args['countryType'] is CountryType) {
+          resolvedCountry = args['countryType'] as CountryType;
+        } else if (args['countryName'] != null) {
+          resolvedCountry = _parseCountry(args['countryName'].toString());
+        }
+        if (args['segment'] != null) {
+          resolvedSegment = args['segment'].toString();
+        }
+        if (args['type'] != null) {
+          selectedType.value = args['type'].toString();
+        }
+      }
+    }
+
+    // 2. Check Get.parameters
+    final params = explicitParams ?? Get.parameters;
+    if (params.containsKey('country') && params['country'] != null) {
+      resolvedCountry = _parseCountry(params['country']!);
+    }
+    if (params.containsKey('segment') && params['segment'] != null) {
+      resolvedSegment = params['segment']!;
+    }
+
+    // 3. Check SessionService fallback only when explicit navigation arguments omitted it
+    if (Get.isRegistered<SessionService>()) {
+      final session = Get.find<SessionService>();
+      final saved = session.selectedCountry.value;
+      final savedSeg = session.selectedSegment.value;
+      if (resolvedCountry == null && saved != null && saved.isNotEmpty) {
+        resolvedCountry = _parseCountry(saved);
+      }
+      if ((resolvedSegment == null || resolvedSegment.isEmpty) && savedSeg != null && savedSeg.isNotEmpty) {
+        resolvedSegment = savedSeg;
+      }
+    }
+
+    final finalCountry = resolvedCountry ?? CountryType.malaysia;
+    _applyCountry(finalCountry);
+    selectedSegment.value = _normalizeSegmentForCountry(finalCountry, resolvedSegment);
+    loadVipData(force: true);
+  }
+
+  void setCountry(CountryType country) {
+    _applyCountry(country);
+    selectedSegment.value = _normalizeSegmentForCountry(country, selectedSegment.value);
     loadVipData(force: true);
   }
 
   void setCountryFromString(String countryStr) {
-    final lower = countryStr.toLowerCase().trim();
-    if (lower.contains('singapore')) {
-      setCountry(CountryType.singapore);
-    } else if (lower.contains('india') || lower.contains('kerala')) {
-      setCountry(CountryType.india);
-    } else {
-      setCountry(CountryType.malaysia);
-    }
+    setCountry(_parseCountry(countryStr));
   }
 
   void setSegment(String segment) {
@@ -405,6 +430,24 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
       if (sgPred.date.isNotEmpty) predictionDateBySegment['singapore_pools'] = sgPred.date;
       if (inPred.date.isNotEmpty) predictionDateBySegment['kerala_dear'] = inPred.date;
 
+      // Hydrate any cached VIP items from PredictionRepository (instant render across Malaysia, Singapore, India)
+      for (final segKey in const ['mpt', 'daily_draw', 'east_malaysia', 'singapore_pools', 'kerala_dear']) {
+        final cachedVip = repository.getVipItemForSegment(segKey);
+        if (cachedVip != null) {
+          final focus = (cachedVip.todayFocus != null && cachedVip.todayFocus!.trim().isNotEmpty)
+              ? cachedVip.todayFocus!.trim()
+              : (cachedVip.numbers.isNotEmpty ? cachedVip.numbers.join(', ') : '');
+          if (focus.isNotEmpty) todayFocusBySegment[segKey] = focus;
+          if (cachedVip.date.trim().isNotEmpty) vipDateBySegment[segKey] = cachedVip.date.trim();
+          if (segKey == 'kerala_dear') {
+            if (cachedVip.allBoard != null && cachedVip.allBoard!.isNotEmpty) indiaVipAllBoard.value = cachedVip.allBoard!;
+            if (cachedVip.abc != null && cachedVip.abc!.isNotEmpty) indiaVipAbc.value = cachedVip.abc!;
+            if (cachedVip.abAcBc != null && cachedVip.abAcBc!.isNotEmpty) indiaVipAbAcBc.value = cachedVip.abAcBc!;
+            if (cachedVip.d4 != null && cachedVip.d4!.isNotEmpty) indiaVip4D.value = cachedVip.d4!;
+          }
+        }
+      }
+
       // Check if live AdminController is registered in-process
       Map<String, List<String>>? adminVipStore;
       if (Get.isRegistered<AdminController>()) {
@@ -418,10 +461,10 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
       List<String> daily3D = adminVipStore?['Malaysia_daily_draw_3D'] ?? const [];
       List<String> east4D = adminVipStore?['Malaysia_east_malaysia_4D'] ?? const [];
       List<String> east3D = adminVipStore?['Malaysia_east_malaysia_3D'] ?? const [];
-      List<String> sg4D = adminVipStore?['Singapore_4D'] ?? const [];
-      List<String> sg3D = adminVipStore?['Singapore_3D'] ?? const [];
-      List<String> in4D = adminVipStore?['India_4D'] ?? const [];
-      List<String> in3D = adminVipStore?['India_3D'] ?? const [];
+      List<String> sg4D = adminVipStore?['Singapore_singapore_pools_4D'] ?? adminVipStore?['Singapore_4D'] ?? const [];
+      List<String> sg3D = adminVipStore?['Singapore_singapore_pools_3D'] ?? adminVipStore?['Singapore_3D'] ?? const [];
+      List<String> in4D = adminVipStore?['India_kerala_dear_4D'] ?? adminVipStore?['India_4D'] ?? const [];
+      List<String> in3D = adminVipStore?['India_kerala_dear_3D'] ?? adminVipStore?['India_3D'] ?? const [];
 
       if (adminVipStore?['India_AllBoard']?.isNotEmpty == true) {
         indiaVipAllBoard.value = adminVipStore!['India_AllBoard']!.first;
@@ -495,10 +538,22 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
         }
         if ((cLower.contains('india') || seg == 'kerala_dear' || seg == 'india_kerala') && !seenIndia) {
           seenIndia = true;
-          if (v.allBoard != null && v.allBoard!.isNotEmpty) indiaVipAllBoard.value = v.allBoard!;
-          if (v.abc != null && v.abc!.isNotEmpty) indiaVipAbc.value = v.abc!;
-          if (v.abAcBc != null && v.abAcBc!.isNotEmpty) indiaVipAbAcBc.value = v.abAcBc!;
-          if (v.d4 != null && v.d4!.isNotEmpty) indiaVip4D.value = v.d4!;
+          final allB = (v.allBoard != null && v.allBoard!.isNotEmpty)
+              ? v.allBoard!
+              : (v.numbers.isNotEmpty ? v.numbers[0] : '');
+          final abcVal = (v.abc != null && v.abc!.isNotEmpty)
+              ? v.abc!
+              : (v.numbers.length > 1 ? v.numbers[1] : '');
+          final abVal = (v.abAcBc != null && v.abAcBc!.isNotEmpty)
+              ? v.abAcBc!
+              : (v.numbers.length > 2 ? v.numbers[2] : '');
+          final d4Val = (v.d4 != null && v.d4!.isNotEmpty)
+              ? v.d4!
+              : (v.numbers.length > 3 ? v.numbers[3] : (v.todayFocus ?? ''));
+          if (allB.isNotEmpty) indiaVipAllBoard.value = allB;
+          if (abcVal.isNotEmpty) indiaVipAbc.value = abcVal;
+          if (abVal.isNotEmpty) indiaVipAbAcBc.value = abVal;
+          if (d4Val.isNotEmpty) indiaVip4D.value = d4Val;
         }
       }
 

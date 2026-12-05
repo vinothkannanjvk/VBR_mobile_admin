@@ -112,7 +112,12 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
   @override
   void onReady() {
     super.onReady();
-    resolveNavigationArguments();
+    syncFromNavigationArguments();
+  }
+
+  /// Syncs country, segment, image, and remote data whenever navigated to again.
+  void syncFromNavigationArguments({dynamic args}) {
+    resolveNavigationArguments(explicitArgs: args);
     _syncMonthFromPredictionRepoIfEmpty();
     loadMonthlyFollowImage();
     refreshMonthlyFollow();
@@ -125,10 +130,11 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
     return 'Malaysia';
   }
 
-  void resolveNavigationArguments() {
-    if (Get.arguments != null) {
-      if (Get.arguments is Map) {
-        final map = Get.arguments as Map;
+  void resolveNavigationArguments({dynamic explicitArgs}) {
+    final args = explicitArgs ?? Get.arguments;
+    if (args != null) {
+      if (args is Map) {
+        final map = args;
         if (map['country'] != null) {
           selectedCountry.value = map['country'].toString();
         }
@@ -138,18 +144,18 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
         if (map['segmentName'] != null) {
           segmentDisplayName.value = map['segmentName'].toString();
         }
-      } else if (Get.arguments is String) {
-        selectedSegment.value = Get.arguments as String;
+      } else if (args is String) {
+        selectedSegment.value = args;
       }
     }
     if (Get.isRegistered<SessionService>()) {
       final session = Get.find<SessionService>();
       final savedCountry = session.selectedCountry.value;
-      if (savedCountry != null && savedCountry.isNotEmpty && (Get.arguments == null || !(Get.arguments is Map && (Get.arguments as Map).containsKey('country')))) {
+      if (savedCountry != null && savedCountry.isNotEmpty && (args == null || !(args is Map && args.containsKey('country')))) {
         selectedCountry.value = savedCountry;
       }
       final savedSegment = session.selectedSegment.value;
-      if (savedSegment != null && savedSegment.isNotEmpty && (Get.arguments == null || !(Get.arguments is Map && (Get.arguments as Map).containsKey('segment')))) {
+      if (savedSegment != null && savedSegment.isNotEmpty && (args == null || !(args is Map && args.containsKey('segment')))) {
         selectedSegment.value = savedSegment;
       }
     }

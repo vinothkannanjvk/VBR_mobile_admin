@@ -9,6 +9,15 @@ class MonthlyFollowBinding extends Bindings {
     if (!Get.isRegistered<ResultsRepository>()) {
       Get.lazyPut<ResultsRepository>(() => ResultsRepository(provider: ResultsProvider()));
     }
+    if (Get.isRegistered<MonthlyFollowController>()) {
+      final args = Get.arguments;
+      Future.microtask(() {
+        if (Get.isRegistered<MonthlyFollowController>()) {
+          Get.find<MonthlyFollowController>().syncFromNavigationArguments(args: args);
+        }
+      });
+      return;
+    }
     Get.lazyPut<MonthlyFollowController>(
       () => MonthlyFollowController(repository: Get.find<ResultsRepository>()),
     );

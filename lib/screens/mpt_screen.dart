@@ -10,10 +10,37 @@ import '../widgets/country_flag.dart';
 import 'side_menu_drawer.dart';
 
 class MptScreen extends StatelessWidget {
-  const MptScreen({super.key});
+  final String? segment;
+
+  const MptScreen({super.key, this.segment});
+
+  String _resolveSegment(BuildContext context) {
+    if (segment != null && segment!.isNotEmpty) return segment!;
+    final routeArgs = ModalRoute.of(context)?.settings.arguments;
+    if (routeArgs is Map && routeArgs['segment'] != null) {
+      return routeArgs['segment'].toString();
+    }
+    if (Get.arguments is Map && (Get.arguments as Map)['segment'] != null) {
+      return (Get.arguments as Map)['segment'].toString();
+    }
+    return 'mpt';
+  }
+
+  String _segmentTitle(String seg) {
+    switch (seg) {
+      case 'daily_draw':
+        return 'Daily Draw Grand Dragon / 9 Lotto';
+      case 'east_malaysia':
+        return 'Sabah 88, Sarawak, Sandakan';
+      case 'mpt':
+      default:
+        return 'Magnum, Da Ma Cai, Sports Toto, MPT';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final activeSegment = _resolveSegment(context);
     final baseNumbers = [
       '0875', '9081', '7806',
       '1780', '7820', '3807',
@@ -95,7 +122,7 @@ class MptScreen extends StatelessWidget {
                     ],
                   ),
                   child: Text(
-                    'Magnum, Da Ma Cai, Sports Toto, MPT',
+                    _segmentTitle(activeSegment),
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
                       fontSize: 14,
@@ -227,12 +254,12 @@ class MptScreen extends StatelessWidget {
                   if (adService != null) {
                     adService.showInterstitialAd(
                       onComplete: () {
-                        Navigator.pushNamed(context, '/vip-watch', arguments: {'country': 'malaysia'});
+                        Navigator.pushNamed(context, '/vip-watch', arguments: {'country': 'malaysia', 'segment': activeSegment});
                         adService.loadInterstitialAd();
                       },
                     );
                   } else {
-                    Navigator.pushNamed(context, '/vip-watch', arguments: {'country': 'malaysia'});
+                    Navigator.pushNamed(context, '/vip-watch', arguments: {'country': 'malaysia', 'segment': activeSegment});
                   }
                 },
                 borderRadius: BorderRadius.circular(30),
@@ -286,7 +313,11 @@ class MptScreen extends StatelessWidget {
                       ? Get.find<IAdService>()
                       : (Get.isRegistered<AdService>() ? Get.find<AdService>() : null);
                   void navigate() {
-                    Navigator.pushNamed(context, '/monthly-follow', arguments: {'country': 'malaysia'});
+                    Navigator.pushNamed(context, '/monthly-follow', arguments: {
+                      'country': 'malaysia',
+                      'segment': activeSegment,
+                      'segmentName': _segmentTitle(activeSegment),
+                    });
                   }
                   if (adService != null) {
                     adService.showInterstitialAd(onComplete: navigate);

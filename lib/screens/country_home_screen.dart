@@ -76,7 +76,7 @@ class CountryHomeScreen extends StatelessWidget {
                 context: context,
                 iconWidget: _buildLotteryLogos(),
                 title: 'Magnum, Da Ma Cai,\nSports Toto, MPT',
-                onTap: () => Navigator.pushNamed(context, '/mpt-screen'),
+                onTap: () => Navigator.pushNamed(context, '/mpt-screen', arguments: {'segment': 'mpt'}),
               ),
 
               const SizedBox(height: 16),
@@ -86,7 +86,7 @@ class CountryHomeScreen extends StatelessWidget {
                 context: context,
                 iconWidget: _buildDragonIcon(),
                 title: 'Daily Draw\nGrand Dragon / 9 Lotto',
-                onTap: () => Navigator.pushNamed(context, '/mpt-screen'),
+                onTap: () => Navigator.pushNamed(context, '/mpt-screen', arguments: {'segment': 'daily_draw'}),
               ),
 
               const SizedBox(height: 16),
@@ -96,7 +96,7 @@ class CountryHomeScreen extends StatelessWidget {
                 context: context,
                 iconWidget: _buildEastMalaysiaIcon(),
                 title: 'Sabah 88, Sarawak,\nSandakan',
-                onTap: () => Navigator.pushNamed(context, '/mpt-screen'),
+                onTap: () => Navigator.pushNamed(context, '/mpt-screen', arguments: {'segment': 'east_malaysia'}),
               ),
 
               const SizedBox(height: 24),

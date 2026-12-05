@@ -19,10 +19,31 @@ class VipWatchScreen extends StatefulWidget {
 }
 
 class _VipWatchScreenState extends State<VipWatchScreen> {
-  final String _selectedSegment = 'mpt';
+  String _selectedSegment = 'mpt';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final routeArgs = ModalRoute.of(context)?.settings.arguments ?? Get.arguments;
+    if (routeArgs is Map && routeArgs['segment'] != null) {
+      _selectedSegment = routeArgs['segment'].toString();
+    } else if (Get.isRegistered<SessionService>()) {
+      final savedSeg = Get.find<SessionService>().selectedSegment.value;
+      if (savedSeg != null && savedSeg.isNotEmpty) {
+        _selectedSegment = savedSeg;
+      }
+    }
+  }
 
   CountryType _resolveCountry() {
     if (widget.country != null) return widget.country!;
+    final routeArgs = ModalRoute.of(context)?.settings.arguments ?? Get.arguments;
+    if (routeArgs is Map && routeArgs['country'] != null) {
+      final c = routeArgs['country'].toString().toLowerCase();
+      if (c.contains('singapore')) return CountryType.singapore;
+      if (c.contains('india') || c.contains('kerala')) return CountryType.india;
+      return CountryType.malaysia;
+    }
     if (Get.isRegistered<SessionService>()) {
       final saved = Get.find<SessionService>().selectedCountry.value;
       if (saved != null) {

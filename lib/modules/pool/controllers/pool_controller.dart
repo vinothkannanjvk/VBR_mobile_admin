@@ -121,6 +121,7 @@ class PoolController extends GetxController with WidgetsBindingObserver {
     isNavigating.value = true;
 
     sessionService.updateSelectedCountry('singapore');
+    sessionService.updateSelectedSegment('singapore_pools');
 
     adService.showInterstitialAd(
       onComplete: () {
@@ -129,7 +130,11 @@ class PoolController extends GetxController with WidgetsBindingObserver {
           AppRoutes.vipWatch,
           arguments: {
             'country': 'singapore',
+            'countryType': CountryType.singapore,
+            'segment': 'singapore_pools',
+            'segmentName': 'Singapore Pools',
           },
+          preventDuplicates: false,
         );
         // Preload next interstitial ad
         adService.loadInterstitialAd();
@@ -156,6 +161,7 @@ class PoolController extends GetxController with WidgetsBindingObserver {
             'segment': 'singapore_pools',
             'segmentName': 'Singapore Pools',
           },
+          preventDuplicates: false,
         );
         // Preload next interstitial ad
         adService.loadInterstitialAd();

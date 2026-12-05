@@ -121,6 +121,7 @@ class KeralaGuessingController extends GetxController with WidgetsBindingObserve
     isNavigating.value = true;
 
     sessionService.updateSelectedCountry('india');
+    sessionService.updateSelectedSegment('kerala_dear');
 
     adService.showInterstitialAd(
       onComplete: () {
@@ -129,7 +130,11 @@ class KeralaGuessingController extends GetxController with WidgetsBindingObserve
           AppRoutes.vipWatch,
           arguments: {
             'country': 'india',
+            'countryType': CountryType.india,
+            'segment': 'kerala_dear',
+            'segmentName': 'Kerala Dear',
           },
+          preventDuplicates: false,
         );
         // Preload next interstitial ad
         adService.loadInterstitialAd();
@@ -156,6 +161,7 @@ class KeralaGuessingController extends GetxController with WidgetsBindingObserve
             'segment': 'kerala_dear',
             'segmentName': 'Kerala Dear',
           },
+          preventDuplicates: false,
         );
         // Preload next interstitial ad
         adService.loadInterstitialAd();

@@ -29,15 +29,33 @@ class ApiService extends GetConnect implements IApiService {
   }
 
   /// Extracts a readable error message from NestJS or mock error responses.
-  static String extractErrorMessage(dynamic body, String fallback) {
+  static String extractErrorMessage(
+    dynamic body,
+    String fallback, {
+    int? statusCode,
+    String? statusText,
+  }) {
     if (body is Map) {
       final msg = body['message'];
       if (msg is List && msg.isNotEmpty) {
         return msg.map((e) => e.toString()).join(', ');
       }
       if (msg != null && msg.toString().trim().isNotEmpty) {
-        return msg.toString();
+        final s = msg.toString();
+        if (statusCode == 401 || s.toLowerCase() == 'unauthorized') {
+          return 'Admin session expired or missing. Please sign in again.';
+        }
+        return s;
       }
+    } else if (body is String && body.trim().isNotEmpty) {
+      final trimmed = body.trim();
+      if (!trimmed.startsWith('<')) return trimmed;
+    }
+    if (statusCode == 401) {
+      return 'Admin session expired or missing. Please sign in again.';
+    }
+    if (statusText != null && statusText.trim().isNotEmpty) {
+      return '$fallback: ${statusText.trim()}';
     }
     return fallback;
   }

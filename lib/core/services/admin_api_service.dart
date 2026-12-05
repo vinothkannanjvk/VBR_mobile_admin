@@ -37,10 +37,13 @@ class AdminApiService extends GetConnect implements IAdminApiService {
 
   AdminApiService({this.fallbackApiService});
 
+  Future<bool>? _refreshInFlight;
+
   @override
   void onInit() {
     httpClient.baseUrl = ApiConstants.baseUrl;
     httpClient.timeout = const Duration(milliseconds: ApiConstants.connectTimeout);
+    httpClient.maxAuthRetries = 1;
     httpClient.addRequestModifier<dynamic>((request) async {
       request.headers['Accept'] = 'application/json';
       request.headers['X-Admin-Client'] = 'VBR-Admin-Flutter';
@@ -58,7 +61,80 @@ class AdminApiService extends GetConnect implements IAdminApiService {
       }
       return request;
     });
+    httpClient.addAuthenticator<dynamic>((request) async {
+      // Never intercept the login call itself
+      if (request.url.path.endsWith('/admin/auth/login')) {
+        return request;
+      }
+      final refreshed = await _tryRefreshToken();
+      if (refreshed && Get.isRegistered<AdminSessionService>()) {
+        final newToken = Get.find<AdminSessionService>().accessToken.value;
+        if (newToken != null && newToken.isNotEmpty) {
+          request.headers['Authorization'] = 'Bearer $newToken';
+        }
+      }
+      return request;
+    });
     super.onInit();
+  }
+
+  Future<bool> _tryRefreshToken() {
+    if (_refreshInFlight != null) return _refreshInFlight!;
+    _refreshInFlight = _performTokenRefresh().whenComplete(() {
+      _refreshInFlight = null;
+    });
+    return _refreshInFlight!;
+  }
+
+  Future<bool> _performTokenRefresh() async {
+    if (!Get.isRegistered<AdminSessionService>()) return false;
+    final session = Get.find<AdminSessionService>();
+    if (session.refreshToken.value == null || session.refreshToken.value!.isEmpty) {
+      await session.restoreAdminSession();
+    }
+    final refreshTok = session.refreshToken.value;
+    if (refreshTok == null || refreshTok.isEmpty) return false;
+
+    final client = GetHttpClient(
+      baseUrl: ApiConstants.baseUrl,
+      timeout: const Duration(milliseconds: ApiConstants.connectTimeout),
+    );
+    try {
+      final res = await client.post(
+        '/admin/auth/refresh',
+        body: {'refreshToken': refreshTok},
+        headers: {
+          'Accept': 'application/json',
+          'X-Admin-Client': 'VBR-Admin-Flutter',
+        },
+      );
+      if (res.isOk) {
+        final unwrapped = ApiService.unwrapData(res.body);
+        if (unwrapped is Map) {
+          final data = Map<String, dynamic>.from(unwrapped);
+          final newAccess = (data['accessToken'] ?? data['token'])?.toString();
+          final newRefresh = data['refreshToken']?.toString() ?? refreshTok;
+          if (newAccess != null && newAccess.isNotEmpty) {
+            session.saveAdminSession(
+              name: session.adminName.value,
+              email: session.adminEmail.value,
+              role: session.adminRole.value,
+              token: newAccess,
+              refreshToken: newRefresh,
+            );
+            return true;
+          }
+        }
+      }
+      if (res.statusCode == 401 || res.statusCode == 403) {
+        session.clearAdminSession();
+      }
+      return false;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close();
+    }
   }
 
   @override

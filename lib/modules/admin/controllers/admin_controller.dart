@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../app/routes/admin_routes.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/services/admin_api_service.dart';
+import '../../../core/services/admin_session_service.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/image_picker_service.dart';
 import '../../../core/utils/app_date_utils.dart';
@@ -293,6 +296,18 @@ class AdminController extends GetxController {
   }
 
   Future<void> loadAllData() async {
+    if (kIsWeb && !Get.testMode && Get.isRegistered<AdminSessionService>()) {
+      final session = Get.find<AdminSessionService>();
+      final hasSession = await session.restoreAdminSession();
+      if (!hasSession && (session.refreshToken.value == null || session.refreshToken.value!.isEmpty)) {
+        Future.microtask(() {
+          if (Get.currentRoute != AdminRoutes.login) {
+            Get.offAllNamed(AdminRoutes.login);
+          }
+        });
+        return;
+      }
+    }
     isLoading.value = true;
     try {
       await Future.wait([
@@ -780,8 +795,7 @@ class AdminController extends GetxController {
       }
     }
     vipStatus.value = 'Draft';
-    await _saveVipWithStatus('Draft');
-    return true;
+    return await _saveVipWithStatus('Draft');
   }
 
   Future<bool> publishVip() async {
@@ -813,11 +827,10 @@ class AdminController extends GetxController {
       }
     }
     vipStatus.value = 'Published';
-    await _saveVipWithStatus('Published');
-    return true;
+    return await _saveVipWithStatus('Published');
   }
 
-  Future<void> _saveVipWithStatus(
+  Future<bool> _saveVipWithStatus(
     String status, {
     bool preserveStoredWhenInputsEmpty = false,
   }) async {
@@ -927,12 +940,14 @@ class AdminController extends GetxController {
         backgroundColor: const Color(0xFF381015),
         colorText: const Color(0xFFFF5252),
       );
-      return;
+      return false;
     }
 
     // Sync with mobile PredictionRepository if available
     if (pRepo != null) {
-      await pRepo.syncAllFromBackend();
+      try {
+        await pRepo.syncAllFromBackend();
+      } catch (_) {}
     }
 
     if (Get.isRegistered<MptController>()) {
@@ -982,47 +997,58 @@ class AdminController extends GetxController {
           ? 'India VIP numbers for ${selectedVipProvider.value} have been updated.'
           : 'Today Focus Number ($focus) for ${selectedVipProvider.value} has been updated.',
     );
+    return true;
   }
 
   void editVipItem(AdminVipItem item) {
     _saveCurrentVipToStore();
     selectedVipCountry.value = item.country;
-    if (item.country == 'India') {
+    final isIndia = item.country.toLowerCase().contains('india');
+    final isMalaysia = item.country.toLowerCase().contains('malaysia');
+    if (isIndia) {
       if (item.allBoard != null) {
         indiaVipAllBoardController.text = item.allBoard!;
         indiaVipAllBoard.value = item.allBoard!;
+        indiaVipStored['allBoard'] = item.allBoard!;
       }
       if (item.abc != null) {
         indiaVipAbcController.text = item.abc!;
         indiaVipAbc.value = item.abc!;
+        indiaVipStored['abc'] = item.abc!;
       }
       if (item.abAcBc != null) {
         indiaVipAbAcBcController.text = item.abAcBc!;
         indiaVipAbAcBc.value = item.abAcBc!;
+        indiaVipStored['abAcBc'] = item.abAcBc!;
       }
       if (item.d4 != null) {
         indiaVip4DController.text = item.d4!;
         indiaVip4D.value = item.d4!;
+        indiaVipStored['d4'] = item.d4!;
       }
     }
-    if (item.segment != null) {
-      selectedVipMalaysiaSegment.value = item.segment!;
-    } else {
-      final pLower = item.provider.toLowerCase();
-      if (pLower.contains('daily') || pLower.contains('dragon') || pLower.contains('9 lotto')) {
-        selectedVipMalaysiaSegment.value = 'daily_draw';
-      } else if (pLower.contains('sabah') || pLower.contains('sarawak') || pLower.contains('sandakan')) {
-        selectedVipMalaysiaSegment.value = 'east_malaysia';
+    if (isMalaysia) {
+      if (item.segment != null && item.segment!.isNotEmpty) {
+        selectedVipMalaysiaSegment.value = item.segment!;
       } else {
-        selectedVipMalaysiaSegment.value = 'mpt';
+        final pLower = item.provider.toLowerCase();
+        if (pLower.contains('daily') || pLower.contains('dragon') || pLower.contains('9 lotto')) {
+          selectedVipMalaysiaSegment.value = 'daily_draw';
+        } else if (pLower.contains('sabah') || pLower.contains('sarawak') || pLower.contains('sandakan')) {
+          selectedVipMalaysiaSegment.value = 'east_malaysia';
+        } else {
+          selectedVipMalaysiaSegment.value = 'mpt';
+        }
       }
     }
     selectedVipProvider.value = item.provider;
     vipDate.value = item.date;
-    vipType.value = item.type;
+    vipDateBySegment[currentVipSegmentKey] = item.date;
+    vipType.value = (item.type == '3D') ? '3D' : '4D';
     vipNumbers.assignAll(item.numbers);
+    vipStoreBySegmentAndType[currentVipStorageKey] = List<String>.from(item.numbers);
     vipStatus.value = item.status;
-    final focus = item.focusDisplay;
+    final focus = isIndia ? (item.d4 ?? item.todayFocus ?? '') : item.focusDisplay;
     vipTodayFocusController.text = focus;
     vipTodayFocus.value = focus;
     vipTodayFocusStore[currentVipSegmentKey] = focus;

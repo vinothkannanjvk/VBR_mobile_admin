@@ -14,12 +14,40 @@ class AdminSessionService extends GetxService {
   final RxnString accessToken = RxnString();
   final RxnString refreshToken = RxnString();
 
-  bool _restoring = false;
+  Future<bool>? _restoreFuture;
 
   @override
   void onInit() {
     super.onInit();
     restoreAdminSession();
+  }
+
+  Future<bool> _performRestore() async {
+    try {
+      final token = await storage.read('admin_access_token');
+      final loggedIn = await storage.read('admin_is_logged_in');
+      if (token != null && token.isNotEmpty) {
+        accessToken.value = token;
+      }
+      final ref = await storage.read('admin_refresh_token');
+      if (ref != null && ref.isNotEmpty) {
+        refreshToken.value = ref;
+      }
+      final name = await storage.read('admin_name');
+      if (name != null && name.isNotEmpty) adminName.value = name;
+      final email = await storage.read('admin_email');
+      if (email != null && email.isNotEmpty) adminEmail.value = email;
+      final role = await storage.read('admin_role');
+      if (role != null && role.isNotEmpty) adminRole.value = role;
+      if (loggedIn == 'true' && token != null && token.isNotEmpty) {
+        isAdminLoggedIn.value = true;
+      }
+      return isAdminLoggedIn.value;
+    } catch (_) {
+      return false;
+    } finally {
+      _restoreFuture = null;
+    }
   }
 
   void saveAdminSession({
@@ -57,34 +85,11 @@ class AdminSessionService extends GetxService {
     } catch (_) {}
   }
 
-  Future<bool> restoreAdminSession() async {
-    if (_restoring) return isAdminLoggedIn.value;
-    _restoring = true;
-    try {
-      final token = await storage.read('admin_access_token');
-      final loggedIn = await storage.read('admin_is_logged_in');
-      if (token != null && token.isNotEmpty) {
-        accessToken.value = token;
-      }
-      final ref = await storage.read('admin_refresh_token');
-      if (ref != null && ref.isNotEmpty) {
-        refreshToken.value = ref;
-      }
-      final name = await storage.read('admin_name');
-      if (name != null && name.isNotEmpty) adminName.value = name;
-      final email = await storage.read('admin_email');
-      if (email != null && email.isNotEmpty) adminEmail.value = email;
-      final role = await storage.read('admin_role');
-      if (role != null && role.isNotEmpty) adminRole.value = role;
-      if (loggedIn == 'true' && token != null && token.isNotEmpty) {
-        isAdminLoggedIn.value = true;
-      }
-      return isAdminLoggedIn.value;
-    } catch (_) {
-      return false;
-    } finally {
-      _restoring = false;
+  Future<bool> restoreAdminSession() {
+    if (isAdminLoggedIn.value && accessToken.value != null && accessToken.value!.isNotEmpty) {
+      return Future.value(true);
     }
+    return _restoreFuture ??= _performRestore();
   }
 
   void clearAdminSession() {

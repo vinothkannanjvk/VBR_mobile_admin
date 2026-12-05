@@ -1,11 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:vbr/core/services/admin_session_service.dart';
+import 'package:vbr/core/services/api_service.dart';
+import 'package:vbr/core/services/session_storage_interface.dart';
+import 'package:vbr/core/widgets/country_flag.dart';
+import 'package:vbr/data/models/admin_model.dart';
 import 'package:vbr/data/providers/prediction_provider.dart';
 import 'package:vbr/data/repositories/admin_repository.dart';
 import 'package:vbr/data/repositories/prediction_repository.dart';
 import 'package:vbr/modules/admin/controllers/admin_controller.dart';
 import 'package:vbr/modules/mpt/controllers/mpt_controller.dart';
 import 'package:vbr/modules/vip_watch/controllers/vip_watch_controller.dart';
+
+class _DelayedStorage extends MemorySessionStorage {
+  @override
+  Future<String?> read(String key) async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    return super.read(key);
+  }
+}
+
+class _FailingVipRepository extends AdminRepository {
+  @override
+  Future<AdminVipItem> saveVipNumbers(AdminVipItem item) async {
+    throw Exception('Unauthorized');
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -195,6 +215,53 @@ void main() {
       expect(mptCtrl.number3D, '007');
 
       expect(vipCtrl.todayFocusNumber, '0088');
+    });
+
+    test('7. Session restore race, 401 message formatting, editVipItem & publishVip failure handling', () async {
+      // Concurrent restoreAdminSession calls must both await the same storage read
+      final delayed = _DelayedStorage();
+      await delayed.write('admin_is_logged_in', 'true');
+      await delayed.write('admin_access_token', 'tok_123');
+      await delayed.write('admin_refresh_token', 'ref_456');
+
+      final session = AdminSessionService(storage: delayed);
+      final results = await Future.wait([
+        session.restoreAdminSession(),
+        session.restoreAdminSession(),
+      ]);
+      expect(results, [true, true]);
+      expect(session.accessToken.value, 'tok_123');
+      expect(session.refreshToken.value, 'ref_456');
+
+      // 401 error helper gives actionable message
+      expect(
+        ApiService.extractErrorMessage({'message': 'Unauthorized'}, 'Fallback', statusCode: 401),
+        contains('session expired'),
+      );
+
+      // editVipItem on Singapore does not corrupt Malaysia segment
+      controller.setVipCountry('Malaysia');
+      controller.setVipMalaysiaSegment('east_malaysia');
+      controller.editVipItem(const AdminVipItem(
+        id: 'sg1',
+        country: 'Singapore',
+        countryType: CountryType.singapore,
+        provider: 'Singapore 4D',
+        segment: 'singapore_pools',
+        date: '05 Dec 2026',
+        numbers: ['5192', '3614'],
+        status: 'Published',
+        type: 'Focus',
+        todayFocus: '5192',
+      ));
+      expect(controller.selectedVipMalaysiaSegment.value, 'east_malaysia');
+
+      // publishVip returns false if repository throws
+      final failingCtrl = AdminController(repository: _FailingVipRepository());
+      await failingCtrl.loadVipNumbers();
+      failingCtrl.vipTodayFocusController.text = '9087';
+      final ok = await failingCtrl.publishVip();
+      expect(ok, isFalse);
     });
   });
 }

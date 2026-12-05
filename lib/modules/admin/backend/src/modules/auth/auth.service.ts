@@ -51,7 +51,7 @@ export class AuthService {
       'JWT_ACCESS_SECRET',
       'dev-access-secret-change-me',
     );
-    const accessExpiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '15m');
+    const accessExpiresIn = this.configService.get<string>('JWT_ACCESS_EXPIRES_IN', '2h');
     const refreshSecret = this.configService.get<string>(
       'JWT_REFRESH_SECRET',
       'dev-refresh-secret-change-me',

@@ -423,7 +423,12 @@ class AdminRepository implements IAdminRepository {
       }
       if (!_isTestHarnessHttpBlock(res)) {
         throw Exception(
-          ApiService.extractErrorMessage(res.body, 'Failed to save VIP numbers (${res.statusCode})'),
+          ApiService.extractErrorMessage(
+            res.body,
+            'Failed to save VIP numbers (${res.statusCode ?? "network"})',
+            statusCode: res.statusCode,
+            statusText: res.statusText,
+          ),
         );
       }
     }

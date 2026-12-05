@@ -1907,7 +1907,8 @@ class AdminController extends GetxController {
       type = CountryType.india;
     }
 
-    final existing = resultsStore[currentResultStorageKey];
+    final storeKey = '${country}_${seg}_${resultType.value}';
+    final existing = resultsStore[storeKey];
     final today = AppDateUtils.todayDisplayDate();
     final item = AdminResultProofItem(
       id: existing?.id ?? 'proof_${key.toLowerCase()}',
@@ -1933,7 +1934,7 @@ class AdminController extends GetxController {
     );
 
     final saved = await repository.saveResult(item);
-    resultsStore[currentResultStorageKey] = saved;
+    resultsStore[storeKey] = saved;
 
     // Sync with mobile ResultsRepository
     final rRepo = resultsRepository ?? (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);

@@ -323,6 +323,37 @@ class AdminApiService extends GetConnect implements IAdminApiService {
     }
   }
 
+  static String _resolveUploadContentType(String fileName, List<int> bytes) {
+    final lower = fileName.toLowerCase();
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.pdf')) return 'application/pdf';
+
+    if (bytes.length >= 3 && bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff) {
+      return 'image/jpeg';
+    }
+    if (bytes.length >= 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4e &&
+        bytes[3] == 0x47) {
+      return 'image/png';
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return 'image/webp';
+    }
+    return 'application/octet-stream';
+  }
+
   @override
   Future<Response> uploadImage(Map<String, dynamic> data) async {
     try {
@@ -330,11 +361,20 @@ class AdminApiService extends GetConnect implements IAdminApiService {
       if (rawBytes is List<int> && rawBytes.isNotEmpty) {
         final fileName = (data['fileName'] ?? 'image.jpg').toString();
         final folder = (data['folder'] ?? 'uploads').toString();
+        final contentType = _resolveUploadContentType(fileName, rawBytes);
         final form = FormData({
-          'file': MultipartFile(rawBytes, filename: fileName),
+          'file': MultipartFile(
+            rawBytes,
+            filename: fileName,
+            contentType: contentType,
+          ),
           'folder': folder,
         });
-        return await post(ApiConstants.adminUploadEndpoint, form);
+        return await post(
+          ApiConstants.adminUploadEndpoint,
+          form,
+          query: {'folder': folder},
+        );
       }
       return await post(ApiConstants.adminUploadEndpoint, data);
     } catch (e) {

@@ -4,6 +4,7 @@ import {
   Param,
   Post,
   Query,
+  Req,
   Res,
   UploadedFile,
   UseInterceptors,
@@ -54,8 +55,10 @@ export class UploadsController {
   upload(
     @UploadedFile() file: Express.Multer.File,
     @Query('folder') folder?: string,
+    @Req() req?: { body?: { folder?: string } },
   ) {
-    return this.uploadsService.uploadFile(file, folder || 'general');
+    const resolvedFolder = folder || req?.body?.folder || 'general';
+    return this.uploadsService.uploadFile(file, resolvedFolder);
   }
 }
 

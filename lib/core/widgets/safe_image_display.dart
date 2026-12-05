@@ -37,10 +37,11 @@ class SafeImageDisplay extends StatelessWidget {
 
     final resolved = ApiConstants.resolveImageUrl(trimmed);
 
-    // 1. Network / Blob Image
+    // 1. Network / Blob / Relative Uploaded Asset Image
     if (resolved.startsWith('http://') ||
         resolved.startsWith('https://') ||
-        resolved.startsWith('blob:')) {
+        resolved.startsWith('blob:') ||
+        resolved.startsWith('/uploads/')) {
       return Image.network(
         resolved,
         fit: fit,

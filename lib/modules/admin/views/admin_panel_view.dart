@@ -74,7 +74,9 @@ class AdminPanelView extends GetView<AdminController> {
             backgroundColor: AppColors.bgDarkTop,
             drawer: Drawer(
               backgroundColor: const Color(0xFF040B1E),
-              child: AdminSidebar(controller: controller),
+              child: SafeArea(
+                child: AdminSidebar(controller: controller),
+              ),
             ),
             body: Container(
               decoration: const BoxDecoration(
@@ -87,8 +89,10 @@ class AdminPanelView extends GetView<AdminController> {
                       builder: (innerContext) {
                         return AdminHeader(
                           controller: controller,
-                          trailingActions: IconButton(
-                            icon: const Icon(Icons.menu, color: AppColors.goldLight),
+                          leadingActions: IconButton(
+                            icon: const Icon(Icons.menu_rounded, color: AppColors.goldLight),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                             onPressed: () => Scaffold.of(innerContext).openDrawer(),
                           ),
                         );

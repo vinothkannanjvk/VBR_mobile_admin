@@ -51,16 +51,19 @@ class AdminVipScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Card 1: Add / Edit VIP Numbers
           AdminCard(
             title: 'Add / Edit VIP Numbers',
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
+            trailing: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -78,7 +81,6 @@ class AdminVipScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
                 Obx(
                   () => AdminStatusBadge(status: controller.vipStatus.value),
                 ),
@@ -150,12 +152,14 @@ class AdminVipScreen extends StatelessWidget {
                             children: [
                               const Icon(Icons.layers_outlined, size: 16, color: AppColors.cyanNeon),
                               const SizedBox(width: 8),
-                              Text(
-                                'Malaysia Segments (3 Mobile App Segments)',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                              Expanded(
+                                child: Text(
+                                  'Malaysia Segments (3 Mobile App Segments)',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ],
@@ -204,46 +208,49 @@ class AdminVipScreen extends StatelessWidget {
 
                   // 3. Active Segment Info Bar
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 14, vertical: 10),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0C1B3A),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: const Color(0xFF1E3D75), width: 1.1),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.verified_outlined,
-                          color: AppColors.goldPrimary,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                controller.selectedVipProvider.value,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.goldLight,
-                                ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final stackInfo = constraints.maxWidth < 520;
+                        final titleColumn = Row(
+                          children: [
+                            const Icon(
+                              Icons.verified_outlined,
+                              color: AppColors.goldPrimary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    controller.selectedVipProvider.value,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.goldLight,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'VIP Number Watch • Live mobile app focus target',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      color: const Color(0xFF8CA3C7),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'VIP Number Watch • Live mobile app focus target',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  color: const Color(0xFF8CA3C7),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        // Focus Tag
-                        Container(
+                            ),
+                          ],
+                        );
+                        final focusTag = Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: const Color(0xFF142B5B),
@@ -258,10 +265,8 @@ class AdminVipScreen extends StatelessWidget {
                               color: AppColors.cyanNeon,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        // Editable Date Pill
-                        InkWell(
+                        );
+                        final datePill = InkWell(
                           onTap: () => _showEditVipDateDialog(context),
                           borderRadius: BorderRadius.circular(6),
                           child: Container(
@@ -289,8 +294,33 @@ class AdminVipScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                        ),
-                      ],
+                        );
+
+                        if (stackInfo) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              titleColumn,
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [focusTag, datePill],
+                              ),
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: titleColumn),
+                            const SizedBox(width: 10),
+                            focusTag,
+                            const SizedBox(width: 10),
+                            datePill,
+                          ],
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -324,10 +354,14 @@ class AdminVipScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -345,12 +379,14 @@ class AdminVipScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 10),
-                                  Text(
-                                    controller.currentVipFocusLabel,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                                  Flexible(
+                                    child: Text(
+                                      controller.currentVipFocusLabel,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -384,10 +420,11 @@ class AdminVipScreen extends StatelessWidget {
                           const SizedBox(height: 16),
 
                           // Editable Text Field for Today Focus
-                          Row(
-                            children: [
-                              Container(
-                                width: 200,
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final stackInput = constraints.maxWidth < 460;
+                              final focusBox = Container(
+                                width: stackInput ? double.infinity : 200,
                                 height: 56,
                                 padding: const EdgeInsets.symmetric(horizontal: 12),
                                 decoration: BoxDecoration(
@@ -426,18 +463,33 @@ class AdminVipScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Text(
-                                  'Tap and enter any digit number (e.g. 7, 07, 782, 007, 0025). Changes update live in the mobile app upon clicking "Publish VIP".',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 12,
-                                    color: const Color(0xFFC7D7F0),
-                                  ),
+                              );
+                              final helperText = Text(
+                                'Tap and enter any digit number (e.g. 7, 07, 782, 007, 0025). Changes update live in the mobile app upon clicking "Publish VIP".',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  color: const Color(0xFFC7D7F0),
                                 ),
-                              ),
-                            ],
+                              );
+
+                              if (stackInput) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    focusBox,
+                                    const SizedBox(height: 12),
+                                    helperText,
+                                  ],
+                                );
+                              }
+                              return Row(
+                                children: [
+                                  focusBox,
+                                  const SizedBox(width: 16),
+                                  Expanded(child: helperText),
+                                ],
+                              );
+                            },
                           ),
                         ],
                       ),
@@ -450,8 +502,10 @@ class AdminVipScreen extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     runSpacing: 12,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        runSpacing: 4,
                         children: [
                           Text(
                             'Draft / Published: ',
@@ -463,6 +517,7 @@ class AdminVipScreen extends StatelessWidget {
                           InkWell(
                             onTap: () => controller.vipStatus.value = 'Draft',
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Radio<String>(
                                   value: 'Draft',
@@ -482,10 +537,10 @@ class AdminVipScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
                           InkWell(
                             onTap: () => controller.vipStatus.value = 'Published',
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Radio<String>(
                                   value: 'Published',
@@ -507,15 +562,15 @@ class AdminVipScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
                         children: [
                           AdminButton(
                             text: '💾 Save Draft',
                             isSecondary: true,
                             onPressed: controller.saveVipDraft,
                           ),
-                          const SizedBox(width: 10),
                           AdminButton(
                             text: '🚀 Publish VIP',
                             onPressed: controller.publishVip,
@@ -677,12 +732,14 @@ class AdminVipScreen extends StatelessWidget {
               color: isSelected ? AppColors.goldPrimary : const Color(0xFF5A75A0),
             ),
             const SizedBox(width: 8),
-            Text(
-              shortLabel,
-              style: GoogleFonts.poppins(
-                fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF8CA3C7),
+            Flexible(
+              child: Text(
+                shortLabel,
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? Colors.white : const Color(0xFF8CA3C7),
+                ),
               ),
             ),
           ],

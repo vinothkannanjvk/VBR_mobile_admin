@@ -11,16 +11,20 @@ class AdminLoginView extends GetView<AdminLoginController> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 500;
     return BackgroundScaffold(
       hasDrawer: false,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 16 : 24,
+              vertical: isMobile ? 16 : 24,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: Container(
-                padding: const EdgeInsets.all(28),
+                padding: EdgeInsets.all(isMobile ? 20 : 28),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
@@ -211,6 +215,7 @@ class AdminLoginView extends GetView<AdminLoginController> {
                       Center(
                         child: Text(
                           'Authorized Personnel Only • VBR Management Console',
+                          textAlign: TextAlign.center,
                           style: GoogleFonts.poppins(
                             fontSize: 10.5,
                             color: const Color(0xFF5A729A),

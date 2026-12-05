@@ -15,8 +15,9 @@ class AdminWeeklyMonthlyFollowScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -100,12 +101,14 @@ class AdminWeeklyMonthlyFollowScreen extends StatelessWidget {
                             children: [
                               const Icon(Icons.layers_outlined, size: 16, color: AppColors.cyanNeon),
                               const SizedBox(width: 8),
-                              Text(
-                                'Malaysia Segments (3 Mobile App Segments)',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                              Expanded(
+                                child: Text(
+                                  'Malaysia Segments (3 Mobile App Segments)',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ],
@@ -307,54 +310,10 @@ class AdminWeeklyMonthlyFollowScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Header Bar
-            Row(
-              children: [
-                CountryFlagBadge(country: countryType, size: 20),
-                const SizedBox(width: 10),
-                if (segmentNumberTag != null) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF132B5C),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: AppColors.cyanNeon.withOpacity(0.7), width: 0.9),
-                    ),
-                    child: Text(
-                      segmentNumberTag,
-                      style: GoogleFonts.poppins(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.cyanNeon,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        subtitle,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10.5,
-                          color: const Color(0xFF8CA3C7),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stackHeader = constraints.maxWidth < 480;
+                final statusBadge = Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: hasImage
@@ -385,8 +344,107 @@ class AdminWeeklyMonthlyFollowScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-              ],
+                );
+                final segmentBadge = segmentNumberTag != null
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF132B5C),
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: AppColors.cyanNeon.withOpacity(0.7), width: 0.9),
+                        ),
+                        child: Text(
+                          segmentNumberTag,
+                          style: GoogleFonts.poppins(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.cyanNeon,
+                          ),
+                        ),
+                      )
+                    : null;
+
+                if (stackHeader) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                CountryFlagBadge(country: countryType, size: 20),
+                                ?segmentBadge,
+                              ],
+                            ),
+                            statusBadge,
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        title,
+                        style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.poppins(
+                          fontSize: 10.5,
+                          color: const Color(0xFF8CA3C7),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+
+                return Row(
+                  children: [
+                    CountryFlagBadge(country: countryType, size: 20),
+                    const SizedBox(width: 10),
+                    if (segmentBadge != null) ...[
+                      segmentBadge,
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            subtitle,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10.5,
+                              color: const Color(0xFF8CA3C7),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    statusBadge,
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 14),
 
@@ -499,34 +557,73 @@ class AdminWeeklyMonthlyFollowScreen extends StatelessWidget {
               const SizedBox(height: 12),
 
               // Action Buttons: Replace, Delete, Save
-              Row(
-                children: [
-                  Expanded(
-                    child: AdminButton(
-                      text: '🔄 Replace Image',
-                      isSecondary: true,
-                      isSmall: true,
-                      onPressed: () => controller.replaceFollowImage(keyName),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: AdminButton(
-                      text: '🗑️ Delete Image',
-                      isSecondary: true,
-                      isSmall: true,
-                      onPressed: () => controller.deleteFollowImage(keyName),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: AdminButton(
-                      text: '💾 Save Image',
-                      isSmall: true,
-                      onPressed: () => controller.saveFollowImage(keyName),
-                    ),
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 460) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: AdminButton(
+                                text: '🔄 Replace Image',
+                                isSecondary: true,
+                                isSmall: true,
+                                onPressed: () => controller.replaceFollowImage(keyName),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: AdminButton(
+                                text: '🗑️ Delete Image',
+                                isSecondary: true,
+                                isSmall: true,
+                                onPressed: () => controller.deleteFollowImage(keyName),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        AdminButton(
+                          text: '💾 Save Image',
+                          isSmall: true,
+                          width: double.infinity,
+                          onPressed: () => controller.saveFollowImage(keyName),
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(
+                        child: AdminButton(
+                          text: '🔄 Replace Image',
+                          isSecondary: true,
+                          isSmall: true,
+                          onPressed: () => controller.replaceFollowImage(keyName),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: AdminButton(
+                          text: '🗑️ Delete Image',
+                          isSecondary: true,
+                          isSmall: true,
+                          onPressed: () => controller.deleteFollowImage(keyName),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: AdminButton(
+                          text: '💾 Save Image',
+                          isSmall: true,
+                          onPressed: () => controller.saveFollowImage(keyName),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ] else ...[
               // Upload Dropzone

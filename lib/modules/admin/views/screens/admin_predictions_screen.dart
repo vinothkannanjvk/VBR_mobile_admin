@@ -341,15 +341,18 @@ class AdminPredictionsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AdminCard(
             title: 'Manage Prediction Numbers',
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
+            trailing: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -367,7 +370,6 @@ class AdminPredictionsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
                 Obx(
                   () => AdminStatusBadge(status: controller.predictionStatus.value),
                 ),
@@ -440,12 +442,14 @@ class AdminPredictionsScreen extends StatelessWidget {
                             children: [
                               const Icon(Icons.layers_outlined, size: 16, color: AppColors.cyanNeon),
                               const SizedBox(width: 8),
-                              Text(
-                                'Malaysia Segments (3 Mobile App Segments)',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                              Expanded(
+                                child: Text(
+                                  'Malaysia Segments (3 Mobile App Segments)',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
                             ],
@@ -494,7 +498,7 @@ class AdminPredictionsScreen extends StatelessWidget {
 
                   // 3. Active Segment Banner / Header (Mirrors media screenshot)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 14, vertical: 12),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [Color(0xFF0F2552), Color(0xFF081432)],
@@ -502,42 +506,45 @@ class AdminPredictionsScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: const Color(0xFF204585), width: 1.0),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.verified_outlined,
-                          color: AppColors.goldPrimary,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                controller.currentPredictionSegmentTitle,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.goldLight,
-                                ),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final stackInfo = constraints.maxWidth < 520;
+                        final titleColumn = Row(
+                          children: [
+                            const Icon(
+                              Icons.verified_outlined,
+                              color: AppColors.goldPrimary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    controller.currentPredictionSegmentTitle,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.goldLight,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    isIndia
+                                        ? 'India Lottery Guessing • Category: ABC, 4D, All Board, AB/AC/BC'
+                                        : '3D and 4D Base Numbers • Mobile App Section',
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 11,
+                                      color: const Color(0xFF8CA3C7),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                isIndia
-                                    ? 'India Lottery Guessing • Category: ABC, 4D, All Board, AB/AC/BC'
-                                    : '3D and 4D Base Numbers • Mobile App Section',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 11,
-                                  color: const Color(0xFF8CA3C7),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        // Focus Tag
-                        Container(
+                            ),
+                          ],
+                        );
+                        final focusTag = Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: const Color(0xFF142B5B),
@@ -552,10 +559,8 @@ class AdminPredictionsScreen extends StatelessWidget {
                               color: AppColors.cyanNeon,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        // Draw Date Pill with Edit Icon
-                        InkWell(
+                        );
+                        final datePill = InkWell(
                           onTap: () => _showEditDateDialog(context),
                           borderRadius: BorderRadius.circular(6),
                           child: Container(
@@ -583,8 +588,33 @@ class AdminPredictionsScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                        ),
-                      ],
+                        );
+
+                        if (stackInfo) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              titleColumn,
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [focusTag, datePill],
+                              ),
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: titleColumn),
+                            const SizedBox(width: 10),
+                            focusTag,
+                            const SizedBox(width: 10),
+                            datePill,
+                          ],
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -602,10 +632,14 @@ class AdminPredictionsScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 6,
                             children: [
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   // Mobile App 3D Badge
                                   Container(
@@ -624,12 +658,14 @@ class AdminPredictionsScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 10),
-                                  Text(
-                                    '3D Prediction Numbers',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                                  Flexible(
+                                    child: Text(
+                                      '3D Prediction Numbers',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -693,10 +729,14 @@ class AdminPredictionsScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 6,
                             children: [
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   // Mobile App 4D Base Badge
                                   Container(
@@ -715,12 +755,14 @@ class AdminPredictionsScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 10),
-                                  Text(
-                                    'Base Prediction Numbers',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                                  Flexible(
+                                    child: Text(
+                                      'Base Prediction Numbers',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -784,10 +826,14 @@ class AdminPredictionsScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 10,
+                            runSpacing: 6,
                             children: [
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -859,10 +905,14 @@ class AdminPredictionsScreen extends StatelessWidget {
                           const SizedBox(height: 18),
 
                           // 4D Section
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 10,
+                            runSpacing: 6,
                             children: [
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -938,15 +988,16 @@ class AdminPredictionsScreen extends StatelessWidget {
                   ],
 
                   // 6. Actions (Save Draft & Update & Publish)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 12,
+                    runSpacing: 10,
                     children: [
                       AdminButton(
                         text: '💾 Save Draft',
                         isSecondary: true,
                         onPressed: () => controller.savePredictionDraft(),
                       ),
-                      const SizedBox(width: 12),
                       AdminButton(
                         text: '🚀 Update & Publish Predictions',
                         onPressed: () => controller.publishPredictions(),
@@ -1001,12 +1052,14 @@ class AdminPredictionsScreen extends StatelessWidget {
               color: isSelected ? AppColors.goldPrimary : const Color(0xFF5A75A0),
             ),
             const SizedBox(width: 8),
-            Text(
-              shortLabel,
-              style: GoogleFonts.poppins(
-                fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF8CA3C7),
+            Flexible(
+              child: Text(
+                shortLabel,
+                style: GoogleFonts.poppins(
+                  fontSize: 11.5,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? Colors.white : const Color(0xFF8CA3C7),
+                ),
               ),
             ),
           ],

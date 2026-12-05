@@ -13,8 +13,9 @@ class AdminContentScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -261,6 +262,7 @@ class AdminContentScreen extends StatelessWidget {
                   // Save Changes button
                   AdminButton(
                     text: '💾 Save Changes',
+                    width: isMobile ? double.infinity : null,
                     onPressed: controller.saveContent,
                   ),
                 ],

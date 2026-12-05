@@ -12,8 +12,9 @@ class AdminSettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -142,14 +143,16 @@ class AdminSettingsScreen extends StatelessWidget {
                             onChanged: (v) => controller.maintenanceMode.value = v,
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            controller.maintenanceMode.value ? 'Enabled (App Offline)' : 'Disabled (App Live)',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: controller.maintenanceMode.value
-                                  ? const Color(0xFFFF5252)
-                                  : const Color(0xFF00E676),
+                          Expanded(
+                            child: Text(
+                              controller.maintenanceMode.value ? 'Enabled (App Offline)' : 'Disabled (App Live)',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: controller.maintenanceMode.value
+                                    ? const Color(0xFFFF5252)
+                                    : const Color(0xFF00E676),
+                              ),
                             ),
                           ),
                         ],

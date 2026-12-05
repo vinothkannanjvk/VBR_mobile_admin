@@ -12,8 +12,9 @@ class AdminNotificationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isMobile ? 12 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -126,11 +127,15 @@ class AdminNotificationsScreen extends StatelessWidget {
                       const SizedBox(height: 16),
 
                       // Timing Radio buttons
-                      Row(
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           InkWell(
                             onTap: () => controller.isScheduleDelivery.value = false,
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Radio<bool>(
                                   value: false,
@@ -150,10 +155,10 @@ class AdminNotificationsScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 14),
                           InkWell(
                             onTap: () => controller.isScheduleDelivery.value = true,
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Radio<bool>(
                                   value: true,
@@ -192,9 +197,13 @@ class AdminNotificationsScreen extends StatelessWidget {
                                   children: [
                                     const Icon(Icons.calendar_today, size: 14, color: AppColors.goldLight),
                                     const SizedBox(width: 6),
-                                    Text(
-                                      controller.scheduledDate.value,
-                                      style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),
+                                    Flexible(
+                                      child: Text(
+                                        controller.scheduledDate.value,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -213,9 +222,13 @@ class AdminNotificationsScreen extends StatelessWidget {
                                   children: [
                                     const Icon(Icons.access_time, size: 14, color: AppColors.goldLight),
                                     const SizedBox(width: 6),
-                                    Text(
-                                      controller.scheduledTime.value,
-                                      style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),
+                                    Flexible(
+                                      child: Text(
+                                        controller.scheduledTime.value,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -243,7 +256,8 @@ class AdminNotificationsScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     // Mockup Phone Screen Frame
                     Container(
-                      width: 260,
+                      width: double.infinity,
+                      constraints: const BoxConstraints(maxWidth: 260),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: const Color(0xFF040A1A),

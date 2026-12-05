@@ -24,6 +24,10 @@ class AdminCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.sizeOf(context).width < 600;
+    final effectivePadding =
+        (isMobile && padding == const EdgeInsets.all(18)) ? const EdgeInsets.all(12) : padding;
+
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -46,36 +50,59 @@ class AdminCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: padding,
+      padding: effectivePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (title != null || titleWidget != null || trailing != null) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (titleWidget != null)
-                  Expanded(child: titleWidget!)
-                else if (title != null)
-                  Expanded(
-                    child: Text(
+            if (isMobile)
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (titleWidget != null)
+                    titleWidget!
+                  else if (title != null)
+                    Text(
                       title!,
                       style: GoogleFonts.poppins(
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: AppColors.goldText,
                         letterSpacing: 0.3,
                       ),
-                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                ?trailing,
-              ],
-            ),
-            const SizedBox(height: 14),
+                  ?trailing,
+                ],
+              )
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  if (titleWidget != null)
+                    Expanded(child: titleWidget!)
+                  else if (title != null)
+                    Expanded(
+                      child: Text(
+                        title!,
+                        style: GoogleFonts.poppins(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.goldText,
+                          letterSpacing: 0.3,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ?trailing,
+                ],
+              ),
+            SizedBox(height: isMobile ? 10 : 14),
             const Divider(color: Color(0xFF1B325E), height: 1),
-            const SizedBox(height: 14),
+            SizedBox(height: isMobile ? 10 : 14),
           ],
           child,
         ],

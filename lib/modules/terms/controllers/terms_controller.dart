@@ -20,6 +20,14 @@ class TermsController extends GetxController {
     loadTerms();
   }
 
+  @override
+  void onReady() {
+    super.onReady();
+    if (!Get.testMode) {
+      loadTerms();
+    }
+  }
+
   Future<void> loadTerms() async {
     if (isLoading.value) return;
     isLoading.value = true;

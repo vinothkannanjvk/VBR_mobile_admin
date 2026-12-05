@@ -47,13 +47,14 @@ class ApiConstants {
   static const String adminDashboardEndpoint = '/admin/dashboard';
   static const String adminVipEndpoint = '/admin/vip';
   static const String adminResultsEndpoint = '/admin/results';
-  static const String adminResultsProofEndpoint = '/admin/results/proof';
+  static const String adminResultsProofEndpoint = '/admin/results/proofs';
   static const String adminNotificationsEndpoint = '/admin/notifications';
   static const String adminContentEndpoint = '/admin/content';
   static const String adminSettingsEndpoint = '/admin/settings';
   static const String adminPredictionsEndpoint = '/admin/predictions';
   static const String adminRolesEndpoint = '/admin/roles';
-  static const String adminUploadEndpoint = '/admin/upload';
+  static const String adminUploadEndpoint = '/admin/uploads';
+  static const String adminMonthlyFollowEndpoint = '/admin/monthly-follow';
   static const String adminMonthlyFollowImagesEndpoint = '/admin/monthly-follow/images';
 
   static const int connectTimeout = 30000;

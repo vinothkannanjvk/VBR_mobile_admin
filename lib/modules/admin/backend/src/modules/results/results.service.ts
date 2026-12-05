@@ -71,6 +71,15 @@ export class ResultsService {
     };
   }
 
+  private isUuid(value?: string | null): value is string {
+    return (
+      typeof value === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        value.trim(),
+      )
+    );
+  }
+
   async saveResult(dto: SaveResultDto, adminName = 'Admin', adminId?: string) {
     const type = dto.type ?? '4D';
     const data = {
@@ -93,13 +102,53 @@ export class ResultsService {
       status: dto.status ?? PublishStatus.Published,
     };
 
-    const saved = dto.id
-      ? await this.prisma.drawResult.upsert({
-          where: { id: dto.id },
-          update: data,
-          create: { id: dto.id, ...data },
-        })
-      : await this.prisma.drawResult.create({ data });
+    let saved: DrawResult;
+    if (this.isUuid(dto.id)) {
+      saved = await this.prisma.drawResult.upsert({
+        where: { id: dto.id.trim() },
+        update: data,
+        create: { id: dto.id.trim(), ...data },
+      });
+    } else {
+      const existing = await this.prisma.drawResult.findFirst({
+        where: { segment: dto.segment, drawDate: dto.drawDate },
+      });
+      saved = existing
+        ? await this.prisma.drawResult.update({
+            where: { id: existing.id },
+            data,
+          })
+        : await this.prisma.drawResult.create({ data });
+    }
+
+    if (
+      saved.status === PublishStatus.Published &&
+      saved.proofUrl &&
+      saved.proofUrl.trim().length > 0
+    ) {
+      const existingProof = await this.prisma.winningProof.findFirst({
+        where: { segment: saved.segment },
+      });
+      const proofData = {
+        country: saved.countryType,
+        segment: saved.segment,
+        date: saved.drawDate,
+        market: saved.provider,
+        predicted: saved.firstPrize,
+        result: saved.prize || `1st: ${saved.firstPrize}`,
+        status: 'MATCHED',
+        badgeColor: '#00E676',
+        proofUrl: saved.proofUrl,
+      };
+      if (existingProof) {
+        await this.prisma.winningProof.update({
+          where: { id: existingProof.id },
+          data: proofData,
+        });
+      } else {
+        await this.prisma.winningProof.create({ data: proofData });
+      }
+    }
 
     await this.prisma.adminActivityLog.create({
       data: {
@@ -117,7 +166,11 @@ export class ResultsService {
   }
 
   async deleteResult(id: string) {
-    await this.prisma.drawResult.delete({ where: { id } });
+    if (this.isUuid(id)) {
+      await this.prisma.drawResult.deleteMany({ where: { id: id.trim() } });
+    } else {
+      await this.prisma.drawResult.deleteMany({ where: { segment: id } });
+    }
     return { deleted: true, id };
   }
 
@@ -154,19 +207,30 @@ export class ResultsService {
   }
 
   async createProof(dto: CreateProofDto, adminName = 'Admin', adminId?: string) {
-    const created = await this.prisma.winningProof.create({
-      data: {
-        country: dto.country,
-        segment: dto.segment ?? null,
-        date: dto.date,
-        market: dto.market,
-        predicted: dto.predicted,
-        result: dto.result,
-        status: dto.status,
-        badgeColor: dto.badgeColor ?? '#00E676',
-        proofUrl: dto.proofUrl ?? null,
-      },
-    });
+    const data = {
+      country: dto.country,
+      segment: dto.segment ?? null,
+      date: dto.date,
+      market: dto.market,
+      predicted: dto.predicted,
+      result: dto.result,
+      status: dto.status,
+      badgeColor: dto.badgeColor ?? '#00E676',
+      proofUrl: dto.proofUrl ?? null,
+    };
+
+    const existing = dto.segment
+      ? await this.prisma.winningProof.findFirst({
+          where: { segment: dto.segment },
+        })
+      : null;
+
+    const created = existing
+      ? await this.prisma.winningProof.update({
+          where: { id: existing.id },
+          data,
+        })
+      : await this.prisma.winningProof.create({ data });
 
     await this.prisma.adminActivityLog.create({
       data: {
@@ -181,7 +245,26 @@ export class ResultsService {
   }
 
   async deleteProof(id: string) {
-    await this.prisma.winningProof.delete({ where: { id } });
+    if (this.isUuid(id)) {
+      const existing = await this.prisma.winningProof.findUnique({
+        where: { id: id.trim() },
+      });
+      await this.prisma.winningProof.deleteMany({ where: { id: id.trim() } });
+      if (existing?.segment) {
+        await this.prisma.drawResult.updateMany({
+          where: { segment: existing.segment },
+          data: { proofUrl: null, documentName: null },
+        });
+      }
+    } else {
+      await this.prisma.winningProof.deleteMany({
+        where: { OR: [{ segment: id }, { market: id }] },
+      });
+      await this.prisma.drawResult.updateMany({
+        where: { segment: id },
+        data: { proofUrl: null, documentName: null },
+      });
+    }
     return { deleted: true, id };
   }
 }

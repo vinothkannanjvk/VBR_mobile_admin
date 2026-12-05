@@ -42,6 +42,14 @@ class NotificationsController extends GetxController {
     }
   }
 
+  @override
+  void onReady() {
+    super.onReady();
+    if (!Get.testMode) {
+      refreshNotifications();
+    }
+  }
+
   Future<void> loadNotifications({bool showLoading = true}) async {
     if (isLoading.value) return;
     if (showLoading || notifications.isEmpty) {

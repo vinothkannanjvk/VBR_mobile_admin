@@ -59,7 +59,7 @@ export class UpsertPredictionDto {
 
   @ApiProperty({ example: '9087' })
   @IsString()
-  @Matches(/^\d{3,4}$/, { message: 'todayFocus must be 3 or 4 numeric digits' })
+  @Matches(/^\d{1,6}$/, { message: 'todayFocus must be 1 to 6 numeric digits' })
   todayFocus!: string;
 
   @ApiPropertyOptional({ example: 'MPT' })

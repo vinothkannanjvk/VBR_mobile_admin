@@ -1,8 +1,9 @@
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../../../data/models/result_model.dart';
 import '../../../data/repositories/results_repository.dart';
 
-class ResultsHistoryController extends GetxController {
+class ResultsHistoryController extends GetxController with WidgetsBindingObserver {
   final ResultsRepository repository;
 
   ResultsHistoryController({required this.repository});
@@ -18,6 +19,7 @@ class ResultsHistoryController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     // Check if route argument specified initial tab
     if (Get.arguments is int) {
       selectedTab.value = Get.arguments as int;
@@ -25,6 +27,25 @@ class ResultsHistoryController extends GetxController {
     latestResults = repository.getLatestResults().obs;
     allResults = repository.getAllResults().obs;
     refreshResults();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    refreshResults(force: true);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      refreshResults(force: true);
+    }
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
   }
 
   Future<void> refreshResults({bool force = false}) async {

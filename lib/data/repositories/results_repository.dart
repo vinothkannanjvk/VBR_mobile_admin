@@ -1,3 +1,4 @@
+import '../../core/constants/api_constants.dart';
 import '../models/monthly_follow_model.dart';
 import '../models/result_model.dart';
 import '../providers/results_provider.dart';
@@ -90,15 +91,30 @@ class ResultsRepository {
       final imgs = data['images'] as Map;
       imgs.forEach((k, v) {
         if (v != null) {
-          setMonthlyFollowImage(k.toString(), v.toString());
+          final raw = v.toString();
+          setMonthlyFollowImage(
+            k.toString(),
+            raw.isNotEmpty ? ApiConstants.resolveImageUrl(raw) : '',
+          );
         }
       });
     } else if (data != null && data['images'] is List) {
+      if (segment != null && segment.isNotEmpty) {
+        _monthlyFollowImages.remove(segment);
+        _monthlyFollowImages.remove('Malaysia_$segment');
+      }
       for (final item in (data['images'] as List)) {
         if (item is Map) {
+          final keyName = item['keyName']?.toString();
           final seg = item['segment']?.toString();
-          final url = item['imageUrl']?.toString();
-          if (seg != null && seg.isNotEmpty && url != null && url.isNotEmpty) {
+          final rawUrl = item['imageUrl']?.toString();
+          final url = (rawUrl != null && rawUrl.isNotEmpty)
+              ? ApiConstants.resolveImageUrl(rawUrl)
+              : '';
+          if (keyName != null && keyName.isNotEmpty) {
+            setMonthlyFollowImage(keyName, url);
+          }
+          if (seg != null && seg.isNotEmpty) {
             setMonthlyFollowImage(seg, url);
           }
         }

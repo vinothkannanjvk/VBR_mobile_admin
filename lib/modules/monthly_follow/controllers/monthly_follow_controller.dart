@@ -110,6 +110,7 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
     resolveNavigationArguments();
     _syncMonthFromPredictionRepoIfEmpty();
     loadMonthlyFollowImage();
+    refreshMonthlyFollow();
   }
 
   String get formattedCountryName {

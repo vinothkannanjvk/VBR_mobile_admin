@@ -97,7 +97,11 @@ export class MonthlyFollowService {
   }
 
   async deleteFollowImage(keyName: string) {
-    await this.prisma.monthlyFollowImage.delete({ where: { keyName } });
+    await this.prisma.monthlyFollowImage.deleteMany({
+      where: {
+        OR: [{ keyName }, { segment: keyName }],
+      },
+    });
     return { deleted: true, keyName };
   }
 

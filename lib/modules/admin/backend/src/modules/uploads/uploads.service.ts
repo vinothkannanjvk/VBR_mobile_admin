@@ -1,9 +1,10 @@
 import { BlobServiceClient } from '@azure/storage-blob';
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
+import { PrismaService } from '../../prisma/prisma.service';
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -19,7 +20,10 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB
 export class UploadsService {
   private readonly logger = new Logger(UploadsService.name);
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async uploadFile(
     file: Express.Multer.File,
@@ -30,7 +34,7 @@ export class UploadsService {
     originalName: string;
     mimeType: string;
     size: number;
-    storage: 'azure_blob' | 'local';
+    storage: 'azure_blob' | 'database' | 'local';
   }> {
     if (!file) {
       throw new BadRequestException('File is required');
@@ -48,7 +52,9 @@ export class UploadsService {
 
     const safeExt = path.extname(file.originalname || '').toLowerCase() || '.bin';
     const safeFolder = folder.replace(/[^a-zA-Z0-9_-]/g, '');
-    const blobName = `${safeFolder}/${uuidv4()}${safeExt}`;
+    const id = uuidv4();
+    const fileSlug = `${id}${safeExt}`;
+    const blobName = `${safeFolder}/${fileSlug}`;
 
     const connectionString = this.configService.get<string>(
       'AZURE_BLOB_STORAGE_CONNECTION_STRING',
@@ -79,11 +85,39 @@ export class UploadsService {
         };
       } catch (error) {
         this.logger.warn(
-          `Azure Blob upload failed, falling back to local storage: ${
+          `Azure Blob upload failed, falling back to PostgreSQL asset storage: ${
             error instanceof Error ? error.message : String(error)
           }`,
         );
       }
+    }
+
+    try {
+      const saved = await this.prisma.uploadedAsset.create({
+        data: {
+          id,
+          key: blobName,
+          originalName: file.originalname || fileSlug,
+          mimeType: file.mimetype,
+          size: file.size,
+          data: file.buffer,
+        },
+      });
+
+      return {
+        url: `/uploads/asset/${saved.id}/${fileSlug}`,
+        fileName: blobName,
+        originalName: saved.originalName,
+        mimeType: saved.mimeType,
+        size: saved.size,
+        storage: 'database',
+      };
+    } catch (dbErr) {
+      this.logger.warn(
+        `Database asset storage failed, falling back to local disk: ${
+          dbErr instanceof Error ? dbErr.message : String(dbErr)
+        }`,
+      );
     }
 
     const localUploadDir = this.configService.get<string>('LOCAL_UPLOAD_DIR', './uploads');
@@ -99,5 +133,13 @@ export class UploadsService {
       size: file.size,
       storage: 'local',
     };
+  }
+
+  async getAssetById(id: string) {
+    const asset = await this.prisma.uploadedAsset.findUnique({ where: { id } });
+    if (!asset) {
+      throw new NotFoundException('Uploaded asset not found');
+    }
+    return asset;
   }
 }

@@ -211,11 +211,19 @@ class _FakeAdminApiService implements IAdminApiService {
   @override
   Future<Response> toggleRole(String roleId, bool isActive) async => const Response(statusCode: 200, body: {'success': true});
   @override
+  Future<Response> loginAdmin(String email, String password) async =>
+      const Response(statusCode: 200, body: {'accessToken': 'test-token'});
+  @override
   Future<Response> uploadImage(Map<String, dynamic> data) async => const Response(statusCode: 200, body: {});
+  @override
+  Future<Response> getMonthlyFollow({String? country, String? segment}) async =>
+      const Response(statusCode: 200, body: {'images': []});
   @override
   Future<Response> saveMonthlyFollowImage(Map<String, dynamic> data) async => const Response(statusCode: 200, body: {});
   @override
   Future<Response> deleteMonthlyFollowImage(String segmentKey) async => const Response(statusCode: 200, body: {});
+  @override
+  Future<Response> getProofs({String? country, String? segment}) async => const Response(statusCode: 200, body: []);
   @override
   Future<Response> saveProof(Map<String, dynamic> data) async => const Response(statusCode: 200, body: {});
   @override

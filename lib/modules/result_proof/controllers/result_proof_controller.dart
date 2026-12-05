@@ -1,8 +1,9 @@
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../../../core/services/session_service.dart';
 import '../../../data/repositories/results_repository.dart';
 
-class ResultProofController extends GetxController {
+class ResultProofController extends GetxController with WidgetsBindingObserver {
   final ResultsRepository repository;
 
   ResultProofController({required this.repository});
@@ -15,9 +16,29 @@ class ResultProofController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     proofs.assignAll(repository.getWinningProofs());
     _resolveInitialCountry();
     refreshProofs();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    refreshProofs(force: true);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      refreshProofs(force: true);
+    }
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
   }
 
   void _resolveInitialCountry() {

@@ -39,10 +39,22 @@ class FakeAdminApiService extends GetConnect implements IAdminApiService {
   }
 
   @override
+  Future<Response> loginAdmin(String email, String password) async =>
+      const Response(statusCode: 200, body: {'accessToken': 'test-token'});
+
+  @override
+  Future<Response> getMonthlyFollow({String? country, String? segment}) async =>
+      const Response(statusCode: 200, body: {'images': []});
+
+  @override
   Future<Response> saveMonthlyFollowImage(Map<String, dynamic> data) async {
-    uploadedImages[data['segmentKey'] ?? 'mpt'] = data['imageUrl'] ?? '';
+    uploadedImages[data['segmentKey'] ?? data['keyName'] ?? 'mpt'] = data['imageUrl'] ?? '';
     return Response(statusCode: 200, body: {'success': true, 'images': uploadedImages});
   }
+
+  @override
+  Future<Response> getProofs({String? country, String? segment}) async =>
+      Response(statusCode: 200, body: proofs);
 
   @override
   Future<Response> deleteMonthlyFollowImage(String segmentKey) async {

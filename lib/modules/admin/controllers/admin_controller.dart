@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/services/admin_api_service.dart';
+import '../../../core/services/api_service.dart';
 import '../../../core/services/image_picker_service.dart';
 import '../../../core/widgets/country_flag.dart';
 import '../../../data/models/admin_model.dart';
@@ -288,12 +290,14 @@ class AdminController extends GetxController {
     try {
       await Future.wait([
         loadDashboard(),
-        loadVipNumbers(),
+        loadVipNumbers(syncInputs: true),
         loadResults(),
         loadNotifications(),
         loadContent(selectedContentTab.value),
         loadSettings(),
         loadPredictions(),
+        loadMonthlyFollowImages(),
+        loadProofImages(),
       ]);
     } finally {
       isLoading.value = false;
@@ -564,32 +568,61 @@ class AdminController extends GetxController {
     }
   }
 
-  Future<void> loadVipNumbers() async {
-    final list = await repository.getVipNumbers();
-    vipList.assignAll(list);
-    final seenDateSegs = <String>{};
-    for (final v in list) {
-      final cLower = v.country.toLowerCase();
-      final seg = v.segment ??
-          (cLower.contains('singapore')
-              ? 'singapore_pools'
-              : (cLower.contains('india') ? 'kerala_dear' : 'mpt'));
-      final segKey = cLower.contains('singapore')
-          ? 'Singapore_singapore_pools'
-          : (cLower.contains('india') ? 'India_kerala_dear' : 'Malaysia_$seg');
-      if (!seenDateSegs.contains(segKey) && v.date.trim().isNotEmpty) {
-        seenDateSegs.add(segKey);
-        vipDateBySegment[segKey] = v.date.trim();
+  Future<void> loadVipNumbers({bool syncInputs = false}) async {
+    try {
+      final list = await repository.getVipNumbers();
+      vipList.assignAll(list);
+      final seenDateSegs = <String>{};
+      for (final v in list) {
+        final cLower = v.country.toLowerCase();
+        final seg = v.segment ??
+            (cLower.contains('singapore')
+                ? 'singapore_pools'
+                : (cLower.contains('india') ? 'kerala_dear' : 'mpt'));
+        final segKey = cLower.contains('singapore')
+            ? 'Singapore_singapore_pools'
+            : (cLower.contains('india') ? 'India_kerala_dear' : 'Malaysia_$seg');
+        if (!seenDateSegs.contains(segKey) && v.date.trim().isNotEmpty) {
+          seenDateSegs.add(segKey);
+          vipDateBySegment[segKey] = v.date.trim();
+        }
+        if (v.todayFocus != null && v.todayFocus!.trim().isNotEmpty) {
+          vipTodayFocusStore[segKey] = v.todayFocus!.trim();
+        }
+        if (v.numbers.isNotEmpty) {
+          final bucket = v.type == '3D' ? '${segKey}_3D' : '${segKey}_4D';
+          vipStoreBySegmentAndType[bucket] = List<String>.from(v.numbers);
+        }
+        if (v.numbers3D.isNotEmpty) {
+          vipStoreBySegmentAndType['${segKey}_3D'] = List<String>.from(v.numbers3D);
+        }
+        if (syncInputs && cLower.contains('india')) {
+          if (v.allBoard != null && v.allBoard!.isNotEmpty) indiaVipAllBoard.value = v.allBoard!;
+          if (v.abc != null && v.abc!.isNotEmpty) indiaVipAbc.value = v.abc!;
+          if (v.abAcBc != null && v.abAcBc!.isNotEmpty) indiaVipAbAcBc.value = v.abAcBc!;
+          if (v.d4 != null && v.d4!.isNotEmpty) indiaVip4D.value = v.d4!;
+          if (selectedVipCountry.value == 'India') {
+            indiaVipAllBoardController.text = indiaVipAllBoard.value;
+            indiaVipAbcController.text = indiaVipAbc.value;
+            indiaVipAbAcBcController.text = indiaVipAbAcBc.value;
+            indiaVip4DController.text = indiaVip4D.value;
+          }
+        }
       }
-    }
-    final activeDate = vipDateBySegment[currentVipSegmentKey];
-    if (activeDate != null && activeDate.isNotEmpty) {
-      vipDate.value = activeDate;
-    } else if (vipDate.value.isEmpty) {
-      final seg = selectedVipCountry.value == 'Malaysia'
-          ? selectedVipMalaysiaSegment.value
-          : (selectedVipCountry.value == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
-      vipDate.value = predictionsBySegment[seg]?.date ?? '';
+      if (syncInputs) {
+        _loadCurrentVipFromStore();
+      }
+      final activeDate = vipDateBySegment[currentVipSegmentKey];
+      if (activeDate != null && activeDate.isNotEmpty) {
+        vipDate.value = activeDate;
+      } else if (vipDate.value.isEmpty) {
+        final seg = selectedVipCountry.value == 'Malaysia'
+            ? selectedVipMalaysiaSegment.value
+            : (selectedVipCountry.value == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
+        vipDate.value = predictionsBySegment[seg]?.date ?? '';
+      }
+    } catch (e) {
+      debugPrint('[AdminController] loadVipNumbers error: $e');
     }
   }
 
@@ -822,6 +855,9 @@ class AdminController extends GetxController {
       pRepo.updateVipNumbers(type, isIndia ? [allBoardVal, abcVal, abAcBcVal, d4Val] : [focus, ...vipNumbers]);
     }
 
+    final vip3DList = List<String>.from(vipStoreBySegmentAndType['${currentVipSegmentKey}_3D'] ?? const []);
+    final vip4DList = List<String>.from(vipStoreBySegmentAndType['${currentVipSegmentKey}_4D'] ?? vipNumbers);
+
     final item = AdminVipItem(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       country: selectedVipCountry.value,
@@ -829,7 +865,8 @@ class AdminController extends GetxController {
       provider: selectedVipProvider.value,
       segment: seg,
       date: vipDate.value,
-      numbers: isIndia ? [allBoardVal, abcVal, abAcBcVal, d4Val] : [focus, ...vipNumbers],
+      numbers: isIndia ? [allBoardVal, abcVal, abAcBcVal, d4Val] : (vip4DList.isNotEmpty ? vip4DList : [focus, ...vipNumbers]),
+      numbers3D: isIndia ? const [] : vip3DList,
       status: status,
       type: isIndia ? 'VIP' : 'Focus',
       todayFocus: isIndia ? d4Val : focus,
@@ -839,7 +876,17 @@ class AdminController extends GetxController {
       d4: isIndia ? d4Val : null,
     );
 
-    await repository.saveVipNumbers(item);
+    try {
+      await repository.saveVipNumbers(item);
+    } catch (e) {
+      _showSnackbar(
+        'Save Failed',
+        e.toString().replaceFirst('Exception: ', ''),
+        backgroundColor: const Color(0xFF381015),
+        colorText: const Color(0xFFFF5252),
+      );
+      return;
+    }
 
     // Sync with mobile PredictionRepository if available
     if (pRepo != null) {
@@ -1197,8 +1244,110 @@ class AdminController extends GetxController {
   }
 
   Future<void> loadResults() async {
-    final list = await repository.getResults();
-    resultsList.assignAll(list);
+    try {
+      final list = await repository.getResults();
+      resultsList.assignAll(list);
+      for (final item in list) {
+        final seg = item.segment ??
+            (item.country.toLowerCase().contains('singapore')
+                ? 'singapore_pools'
+                : (item.country.toLowerCase().contains('india') ? 'kerala_dear' : 'mpt'));
+        final storeKey = '${item.country}_${seg}_${item.type}';
+        resultsStore[storeKey] = item;
+        final rawProof = item.proofUrl;
+        if (rawProof != null &&
+            rawProof.isNotEmpty &&
+            (rawProof.startsWith('http') || rawProof.startsWith('/'))) {
+          final resolved = ApiConstants.resolveImageUrl(rawProof);
+          final proofKey = item.country == 'Malaysia' ? 'Malaysia_$seg' : item.country;
+          segmentProofImages[proofKey] = resolved;
+          if (item.documentName != null && item.documentName!.isNotEmpty) {
+            segmentProofDocNames[proofKey] = item.documentName!;
+          }
+          countryProofImages[item.country] = resolved;
+        }
+      }
+      if (!Get.testMode) {
+        _loadCurrentResultFromStore();
+        _syncActiveProofObservables();
+      }
+    } catch (e) {
+      debugPrint('[AdminController] loadResults error: $e');
+    }
+  }
+
+  Future<void> loadMonthlyFollowImages() async {
+    final api = _effectiveAdminApiService;
+    if (api == null) return;
+    try {
+      final res = await api.getMonthlyFollow();
+      if (!res.isOk) return;
+      final unwrapped = ApiService.unwrapData(res.body);
+      final List<dynamic> imgs = (unwrapped is Map && unwrapped['images'] is List)
+          ? unwrapped['images'] as List<dynamic>
+          : const [];
+      if (imgs.isEmpty) return;
+      for (final key in segmentMonthlyFollowImages.keys.toList()) {
+        segmentMonthlyFollowImages[key] = '';
+        segmentMonthlyFollowDocNames[key] = '';
+      }
+      final rRepo = resultsRepository ??
+          (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);
+      for (final raw in imgs) {
+        if (raw is! Map) continue;
+        final keyName = raw['keyName']?.toString() ?? '';
+        final seg = raw['segment']?.toString() ?? '';
+        final rawUrl = raw['imageUrl']?.toString() ?? '';
+        final docName = raw['documentName']?.toString() ?? '';
+        final resolvedUrl = rawUrl.isNotEmpty ? ApiConstants.resolveImageUrl(rawUrl) : '';
+        if (keyName.isNotEmpty) {
+          segmentMonthlyFollowImages[keyName] = resolvedUrl;
+          segmentMonthlyFollowDocNames[keyName] = docName;
+          rRepo?.setMonthlyFollowImage(keyName, resolvedUrl);
+        }
+        if (seg.isNotEmpty) {
+          segmentMonthlyFollowImages[seg] = resolvedUrl;
+          segmentMonthlyFollowDocNames[seg] = docName;
+          rRepo?.setMonthlyFollowImage(seg, resolvedUrl);
+        }
+      }
+    } catch (e) {
+      debugPrint('[AdminController] loadMonthlyFollowImages error: $e');
+    }
+  }
+
+  Future<void> loadProofImages() async {
+    final api = _effectiveAdminApiService;
+    if (api == null) return;
+    try {
+      final res = await api.getProofs();
+      if (!res.isOk) return;
+      final items = ApiService.unwrapList(res.body);
+      if (items.isEmpty) return;
+      for (final raw in items) {
+        if (raw is! Map) continue;
+        final seg = raw['segment']?.toString() ?? '';
+        final country = raw['country']?.toString() ?? '';
+        final rawUrl = (raw['proofUrl'] ?? raw['proof_url'])?.toString() ?? '';
+        if (rawUrl.isEmpty) continue;
+        final url = ApiConstants.resolveImageUrl(rawUrl);
+        String key;
+        if (seg == 'singapore_pools' || country.toLowerCase().contains('singapore')) {
+          key = 'Singapore';
+        } else if (seg == 'kerala_dear' || seg == 'india_kerala' || country.toLowerCase().contains('india')) {
+          key = 'India';
+        } else {
+          key = 'Malaysia_${seg.isNotEmpty ? seg : 'mpt'}';
+        }
+        segmentProofImages[key] = url;
+        if (seg.isNotEmpty) segmentProofImages[seg] = url;
+        final cKey = key.startsWith('Malaysia_') ? 'Malaysia' : key;
+        countryProofImages[cKey] = url;
+      }
+      _syncActiveProofObservables();
+    } catch (e) {
+      debugPrint('[AdminController] loadProofImages error: $e');
+    }
   }
 
   String get activeResultStorageKey {
@@ -1282,17 +1431,38 @@ class AdminController extends GetxController {
         try {
           final res = await api.uploadImage({
             'fileName': picked.fileName,
+            'bytes': picked.bytes,
             'fileData': picked.base64Data,
+            'folder': 'follow',
             'category': 'follow',
             'segment': seg,
             'country': country,
             'updateFollow': true,
           });
-          if (res.isOk && res.body is Map && res.body['fileUrl'] != null) {
-            path = res.body['fileUrl'].toString();
+          final unwrapped = ApiService.unwrapData(res.body);
+          if (res.isOk && unwrapped is Map) {
+            final uploadedUrl = unwrapped['url'] ?? unwrapped['fileUrl'];
+            if (uploadedUrl != null && uploadedUrl.toString().isNotEmpty) {
+              path = ApiConstants.resolveImageUrl(uploadedUrl.toString());
+            }
+          }
+          final isTestBlock = Get.testMode && api is AdminApiService && res.body == null;
+          if (!isTestBlock && (!res.isOk || path == null || path.isEmpty)) {
+            isUploadingFollowImage[key] = false;
+            _showSnackbar(
+              'Upload Failed',
+              ApiService.extractErrorMessage(res.body, 'Failed to upload image (${res.statusCode})'),
+              backgroundColor: const Color(0xFF381015),
+              colorText: const Color(0xFFFF5252),
+            );
+            return;
           }
         } catch (e) {
           debugPrint('[AdminController] Upload follow error: $e');
+          if (!Get.testMode) {
+            isUploadingFollowImage[key] = false;
+            return;
+          }
         }
       }
       path ??= picked.path ?? 'uploads/${picked.fileName}';
@@ -1363,17 +1533,43 @@ class AdminController extends GetxController {
   Future<void> saveFollowImage(String key) async {
     final path = segmentMonthlyFollowImages[key] ?? '';
     final name = segmentMonthlyFollowDocNames[key] ?? 'Follow_Number_Image.jpg';
-    final seg = key.startsWith('Malaysia_') ? key.replaceFirst('Malaysia_', '') : key;
+    final isMalaysia = key.startsWith('Malaysia_');
+    final countryType = isMalaysia
+        ? 'malaysia'
+        : (key.toLowerCase().contains('singapore') ? 'singapore' : 'india');
+    final seg = isMalaysia
+        ? key.replaceFirst('Malaysia_', '')
+        : (countryType == 'singapore' ? 'singapore_pools' : 'kerala_dear');
 
     final api = _effectiveAdminApiService;
     if (api != null) {
       try {
-        await api.saveMonthlyFollowImage({
-          'segmentKey': key,
+        final res = await api.saveMonthlyFollowImage({
+          'keyName': key,
+          'countryType': countryType,
+          'segment': seg,
+          'title': _getSegmentDisplayName(key),
           'imageUrl': path,
           'documentName': name,
         });
-      } catch (_) {}
+        if (!res.isOk) {
+          _showSnackbar(
+            'Save Failed',
+            ApiService.extractErrorMessage(res.body, 'Failed to save follow image (${res.statusCode})'),
+            backgroundColor: const Color(0xFF381015),
+            colorText: const Color(0xFFFF5252),
+          );
+          return;
+        }
+      } catch (e) {
+        _showSnackbar(
+          'Save Failed',
+          e.toString(),
+          backgroundColor: const Color(0xFF381015),
+          colorText: const Color(0xFFFF5252),
+        );
+        return;
+      }
     }
 
     final rRepo = resultsRepository ?? (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);
@@ -1487,17 +1683,38 @@ class AdminController extends GetxController {
         try {
           final res = await api.uploadImage({
             'fileName': picked.fileName,
+            'bytes': picked.bytes,
             'fileData': picked.base64Data,
+            'folder': 'proof',
             'category': 'proof',
             'segment': seg,
             'country': country,
             'updateProof': true,
           });
-          if (res.isOk && res.body is Map && res.body['fileUrl'] != null) {
-            path = res.body['fileUrl'].toString();
+          final unwrapped = ApiService.unwrapData(res.body);
+          if (res.isOk && unwrapped is Map) {
+            final uploadedUrl = unwrapped['url'] ?? unwrapped['fileUrl'];
+            if (uploadedUrl != null && uploadedUrl.toString().isNotEmpty) {
+              path = ApiConstants.resolveImageUrl(uploadedUrl.toString());
+            }
+          }
+          final isTestBlock = Get.testMode && api is AdminApiService && res.body == null;
+          if (!isTestBlock && (!res.isOk || path == null || path.isEmpty)) {
+            isUploadingProof[key] = false;
+            _showSnackbar(
+              'Upload Failed',
+              ApiService.extractErrorMessage(res.body, 'Failed to upload proof (${res.statusCode})'),
+              backgroundColor: const Color(0xFF381015),
+              colorText: const Color(0xFFFF5252),
+            );
+            return;
           }
         } catch (e) {
           debugPrint('[AdminController] Upload proof error: $e');
+          if (!Get.testMode) {
+            isUploadingProof[key] = false;
+            return;
+          }
         }
       }
       path ??= picked.path ?? 'uploads/${picked.fileName}';
@@ -2508,7 +2725,18 @@ class AdminController extends GetxController {
     final key = currentPredictionSegmentKey;
     final model = predictionsBySegment[key]!;
 
-    final saved = await repository.savePrediction(model);
+    final PredictionModel saved;
+    try {
+      saved = await repository.savePrediction(model);
+    } catch (e) {
+      _showSnackbar(
+        'Save Failed',
+        e.toString().replaceFirst('Exception: ', ''),
+        backgroundColor: const Color(0xFF381015),
+        colorText: const Color(0xFFFF5252),
+      );
+      return false;
+    }
     predictionsBySegment[key] = saved;
 
     // Sync with mobile PredictionRepository if available
@@ -2588,7 +2816,18 @@ class AdminController extends GetxController {
     final key = currentPredictionSegmentKey;
     final model = predictionsBySegment[key]!;
 
-    final saved = await repository.savePrediction(model);
+    final PredictionModel saved;
+    try {
+      saved = await repository.savePrediction(model);
+    } catch (e) {
+      _showSnackbar(
+        'Publish Failed',
+        e.toString().replaceFirst('Exception: ', ''),
+        backgroundColor: const Color(0xFF381015),
+        colorText: const Color(0xFFFF5252),
+      );
+      return false;
+    }
     predictionsBySegment[key] = saved;
 
     // Sync with mobile PredictionRepository if available

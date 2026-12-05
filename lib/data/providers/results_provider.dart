@@ -45,6 +45,10 @@ class ResultsProvider {
     final list = ApiService.unwrapList(res.body);
     return list.map((e) {
       final m = Map<String, dynamic>.from(e as Map);
+      final rawProof = (m['proofUrl'] ?? m['proof_url'])?.toString();
+      if (rawProof != null && rawProof.isNotEmpty) {
+        m['proofUrl'] = ApiConstants.resolveImageUrl(rawProof);
+      }
       if (m['badgeColor'] is int) {
         m['badgeColor'] = Color(m['badgeColor'] as int);
       } else if (m['badgeColor'] is String && m['badgeColor'].toString().startsWith('#')) {

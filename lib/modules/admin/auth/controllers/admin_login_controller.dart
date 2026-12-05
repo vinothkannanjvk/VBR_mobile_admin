@@ -71,11 +71,13 @@ class AdminLoginController extends GetxController {
       );
 
       if (success) {
-        sessionService.saveAdminSession(
-          name: 'Admin',
-          email: emailController.text.trim(),
-          role: 'Super Admin',
-        );
+        if (!sessionService.isAdminLoggedIn.value) {
+          sessionService.saveAdminSession(
+            name: 'Admin',
+            email: emailController.text.trim(),
+            role: 'Super Admin',
+          );
+        }
         Get.offAllNamed(AdminRoutes.panel);
       } else {
         errorMessage.value = 'Invalid administrator credentials';

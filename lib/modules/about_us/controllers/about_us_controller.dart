@@ -19,6 +19,14 @@ class AboutUsController extends GetxController {
     }
   }
 
+  @override
+  void onReady() {
+    super.onReady();
+    if (!Get.testMode) {
+      loadAboutUs();
+    }
+  }
+
   Future<void> loadAboutUs() async {
     if (isLoading.value) return;
     isLoading.value = true;

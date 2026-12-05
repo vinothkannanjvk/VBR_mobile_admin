@@ -75,11 +75,13 @@ async function bootstrap() {
     app.useStaticAssets(publicDir);
   }
 
-  // Global prefix excluding liveness/readiness health endpoints
+  // Global prefix excluding liveness/readiness health endpoints & public uploaded assets
   app.setGlobalPrefix(apiPrefix, {
     exclude: [
       { path: 'health', method: RequestMethod.GET },
       { path: 'health/db', method: RequestMethod.GET },
+      { path: 'uploads/asset/:id', method: RequestMethod.GET },
+      { path: 'uploads/asset/:id/:filename', method: RequestMethod.GET },
     ],
   });
 

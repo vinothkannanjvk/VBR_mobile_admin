@@ -284,3 +284,15 @@ model AdminActivityLog {
   @@index([createdAt])
   @@map("admin_activity_logs")
 }
+
+model UploadedAsset {
+  id           String   @id @default(uuid())
+  key          String   @unique
+  originalName String   @map("original_name")
+  mimeType     String   @map("mime_type")
+  size         Int
+  data         Bytes
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("uploaded_assets")
+}

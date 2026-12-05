@@ -132,6 +132,73 @@ class SharedTestApiService implements IApiService, IAdminApiService {
   }
 
   @override
+  Future<Response> loginAdmin(String email, String password) async =>
+      const Response(statusCode: 200, body: {'accessToken': 'test-token'});
+
+  @override
+  Future<Response> getDashboard() async => const Response(statusCode: 200, body: {});
+
+  @override
+  Future<Response> getVipNumbers({String? country}) async => const Response(statusCode: 200, body: []);
+
+  @override
+  Future<Response> saveVipNumbers(Map<String, dynamic> data) async => Response(statusCode: 200, body: data);
+
+  @override
+  Future<Response> deleteVipNumbers(String id) async => const Response(statusCode: 200, body: {'deleted': true});
+
+  @override
+  Future<Response> getResults({String? country}) async => const Response(statusCode: 200, body: []);
+
+  @override
+  Future<Response> saveResult(Map<String, dynamic> data) async => Response(statusCode: 200, body: data);
+
+  @override
+  Future<Response> deleteResult(String id) async => const Response(statusCode: 200, body: {'deleted': true});
+
+  @override
+  Future<Response> getSettings() async => const Response(statusCode: 200, body: {});
+
+  @override
+  Future<Response> updateProfile(Map<String, dynamic> data) async => const Response(statusCode: 200, body: {'success': true});
+
+  @override
+  Future<Response> changePassword(Map<String, dynamic> data) async => const Response(statusCode: 200, body: {'success': true});
+
+  @override
+  Future<Response> updateAppSettings(Map<String, dynamic> data) async => const Response(statusCode: 200, body: {'success': true});
+
+  @override
+  Future<Response> toggleRole(String roleId, bool isActive) async => const Response(statusCode: 200, body: {'success': true});
+
+  @override
+  Future<Response> getPredictions({String? country, String? segment}) async => const Response(statusCode: 200, body: []);
+
+  @override
+  Future<Response> savePredictions(Map<String, dynamic> data) async => Response(statusCode: 200, body: data);
+
+  @override
+  Future<Response> uploadImage(Map<String, dynamic> data) async => const Response(statusCode: 200, body: {});
+
+  @override
+  Future<Response> getMonthlyFollow({String? country, String? segment}) async => const Response(statusCode: 200, body: {'images': []});
+
+  @override
+  Future<Response> saveMonthlyFollowImage(Map<String, dynamic> data) async => const Response(statusCode: 200, body: {});
+
+  @override
+  Future<Response> deleteMonthlyFollowImage(String segmentKey) async => const Response(statusCode: 200, body: {});
+
+  @override
+  Future<Response> getProofs({String? country, String? segment}) async => const Response(statusCode: 200, body: []);
+
+  @override
+  Future<Response> saveProof(Map<String, dynamic> data) async => const Response(statusCode: 200, body: {});
+
+  @override
+  Future<Response> deleteProof(String id) async => const Response(statusCode: 200, body: {});
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

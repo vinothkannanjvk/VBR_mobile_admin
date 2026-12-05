@@ -23,17 +23,21 @@ class ResultModel {
   });
 
   factory ResultModel.fromJson(Map<String, dynamic> json) {
+    final rawCountry = (json['countryType'] ?? json['country'] ?? '').toString().toLowerCase();
+    final countryType = rawCountry.contains('singapore')
+        ? CountryType.singapore
+        : (rawCountry.contains('india') || rawCountry.contains('kerala')
+            ? CountryType.india
+            : CountryType.malaysia);
+
     return ResultModel(
-      id: json['id'] ?? '',
-      country: CountryType.values.firstWhere(
-        (e) => e.name == json['country'],
-        orElse: () => CountryType.malaysia,
-      ),
-      title: json['title'] ?? '',
-      date: json['date'] ?? '',
-      prize: json['prize'] ?? '',
-      filterCategory: json['filterCategory'],
-      status: json['status'],
+      id: json['id']?.toString() ?? '',
+      country: countryType,
+      title: json['title']?.toString() ?? '',
+      date: (json['date'] ?? json['drawDate'] ?? json['draw_date'])?.toString() ?? '',
+      prize: json['prize']?.toString() ?? '',
+      filterCategory: (json['filterCategory'] ?? json['country'])?.toString(),
+      status: json['status']?.toString(),
     );
   }
 

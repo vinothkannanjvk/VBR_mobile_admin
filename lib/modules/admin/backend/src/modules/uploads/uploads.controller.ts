@@ -1,7 +1,10 @@
 import {
   Controller,
+  Get,
+  Param,
   Post,
   Query,
+  Res,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -14,7 +17,9 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
+import { Response } from 'express';
 import { memoryStorage } from 'multer';
+import { Public } from '../../common/decorators/public.decorator';
 import { CONTENT_EDITOR_ROLES, Roles } from '../../common/decorators/roles.decorator';
 import { UploadsService } from './uploads.service';
 
@@ -51,5 +56,28 @@ export class UploadsController {
     @Query('folder') folder?: string,
   ) {
     return this.uploadsService.uploadFile(file, folder || 'general');
+  }
+}
+
+@ApiTags('Public Uploaded Assets')
+@Public()
+@Controller('uploads')
+export class PublicUploadsController {
+  constructor(private readonly uploadsService: UploadsService) {}
+
+  @Get('asset/:id')
+  @ApiOperation({ summary: 'Serve uploaded asset from persistent PostgreSQL storage' })
+  async serveAsset(@Param('id') id: string, @Res() res: Response) {
+    const asset = await this.uploadsService.getAssetById(id);
+    res.setHeader('Content-Type', asset.mimeType);
+    res.setHeader('Content-Length', asset.size.toString());
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(asset.data);
+  }
+
+  @Get('asset/:id/:filename')
+  @ApiOperation({ summary: 'Serve uploaded asset with filename from persistent PostgreSQL storage' })
+  async serveAssetWithFilename(@Param('id') id: string, @Res() res: Response) {
+    return this.serveAsset(id, res);
   }
 }

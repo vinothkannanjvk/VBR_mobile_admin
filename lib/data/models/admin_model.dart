@@ -224,6 +224,7 @@ class AdminVipItem {
   final String? segment;
   final String date;
   final List<String> numbers;
+  final List<String> numbers3D;
   final String status; // 'Published' or 'Draft'
   final String type; // '3D' or '4D' or 'Focus' or 'VIP'
   final String? todayFocus;
@@ -240,6 +241,7 @@ class AdminVipItem {
     this.segment,
     required this.date,
     required this.numbers,
+    this.numbers3D = const [],
     required this.status,
     this.type = '4D',
     this.todayFocus,
@@ -269,6 +271,7 @@ class AdminVipItem {
     String? segment,
     String? date,
     List<String>? numbers,
+    List<String>? numbers3D,
     String? status,
     String? type,
     String? todayFocus,
@@ -285,6 +288,7 @@ class AdminVipItem {
       segment: segment ?? this.segment,
       date: date ?? this.date,
       numbers: numbers ?? this.numbers,
+      numbers3D: numbers3D ?? this.numbers3D,
       status: status ?? this.status,
       type: type ?? this.type,
       todayFocus: todayFocus ?? this.todayFocus,
@@ -297,7 +301,7 @@ class AdminVipItem {
 
   factory AdminVipItem.fromJson(Map<String, dynamic> json) {
     CountryType type = CountryType.malaysia;
-    final c = (json['country'] as String? ?? '').toLowerCase();
+    final c = (json['countryType'] ?? json['country'] ?? '').toString().toLowerCase();
     if (c.contains('singapore')) {
       type = CountryType.singapore;
     } else if (c.contains('india')) {
@@ -305,30 +309,35 @@ class AdminVipItem {
     }
 
     return AdminVipItem(
-      id: json['id'] as String? ?? '',
-      country: json['country'] as String? ?? 'Malaysia',
+      id: json['id']?.toString() ?? '',
+      country: json['country']?.toString() ?? 'Malaysia',
       countryType: type,
-      provider: json['provider'] as String? ?? 'Magnum / Sports Toto / MPT',
-      segment: json['segment'] as String?,
+      provider: json['provider']?.toString() ?? 'Magnum / Sports Toto / MPT',
+      segment: json['segment']?.toString(),
       date: (json['date'] ?? json['draw_date'] ?? json['drawDate'])?.toString() ?? '',
       numbers: (json['numbers'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
-      status: json['status'] as String? ?? 'Published',
-      type: json['type'] as String? ?? '4D',
-      todayFocus: json['todayFocus'] as String?,
-      allBoard: json['allBoard'] as String?,
-      abc: json['abc'] as String?,
-      abAcBc: json['abAcBc'] as String?,
-      d4: json['d4'] as String?,
+      numbers3D: (json['numbers3D'] as List<dynamic>? ?? json['numbers_3d'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      status: json['status']?.toString() ?? 'Published',
+      type: json['type']?.toString() ?? '4D',
+      todayFocus: (json['todayFocus'] ?? json['today_focus'])?.toString(),
+      allBoard: (json['allBoard'] ?? json['all_board'])?.toString(),
+      abc: json['abc']?.toString(),
+      abAcBc: (json['abAcBc'] ?? json['ab_ac_bc'])?.toString(),
+      d4: json['d4']?.toString(),
     );
   }
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'country': country,
+        'countryType': countryType.name,
         'provider': provider,
         'segment': segment,
         'date': date,
         'numbers': numbers,
+        'numbers3D': numbers3D,
         'status': status,
         'type': type,
         'todayFocus': todayFocus,
@@ -408,7 +417,7 @@ class AdminResultProofItem {
 
   factory AdminResultProofItem.fromJson(Map<String, dynamic> json) {
     CountryType type = CountryType.malaysia;
-    final c = (json['country'] as String? ?? '').toLowerCase();
+    final c = (json['countryType'] ?? json['country'] ?? '').toString().toLowerCase();
     if (c.contains('singapore')) {
       type = CountryType.singapore;
     } else if (c.contains('india')) {
@@ -416,20 +425,20 @@ class AdminResultProofItem {
     }
 
     return AdminResultProofItem(
-      id: json['id'] as String? ?? '',
-      country: json['country'] as String? ?? 'Malaysia',
+      id: json['id']?.toString() ?? '',
+      country: json['country']?.toString() ?? 'Malaysia',
       countryType: type,
-      provider: json['provider'] as String? ?? 'Magnum / Sports Toto / MPT',
-      segment: json['segment'] as String?,
-      drawDate: json['draw_date'] as String? ?? '24 Nov 2026',
-      firstPrize: json['first_prize'] as String? ?? '',
-      secondPrize: json['second_prize'] as String? ?? '',
-      thirdPrize: json['third_prize'] as String? ?? '',
-      proofUrl: json['proof_url'] as String?,
-      documentName: json['document_name'] as String?,
-      caption: json['caption'] as String? ?? '',
-      status: json['status'] as String? ?? 'Published',
-      type: json['type'] as String? ?? '4D',
+      provider: json['provider']?.toString() ?? 'Magnum / Sports Toto / MPT',
+      segment: json['segment']?.toString(),
+      drawDate: (json['draw_date'] ?? json['drawDate'])?.toString() ?? '24 Nov 2026',
+      firstPrize: (json['first_prize'] ?? json['firstPrize'])?.toString() ?? '',
+      secondPrize: (json['second_prize'] ?? json['secondPrize'])?.toString() ?? '',
+      thirdPrize: (json['third_prize'] ?? json['thirdPrize'])?.toString() ?? '',
+      proofUrl: (json['proof_url'] ?? json['proofUrl'])?.toString(),
+      documentName: (json['document_name'] ?? json['documentName'])?.toString(),
+      caption: json['caption']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'Published',
+      type: json['type']?.toString() ?? '4D',
     );
   }
 
@@ -491,13 +500,13 @@ class AdminNotificationItem {
 
   factory AdminNotificationItem.fromJson(Map<String, dynamic> json) {
     return AdminNotificationItem(
-      id: json['id'] as String? ?? '',
-      title: json['title'] as String? ?? '',
-      message: json['message'] as String? ?? '',
-      audience: json['audience'] as String? ?? 'All Countries',
-      scheduledAt: json['scheduled_at'] as String? ?? '—',
-      sentAt: json['sent_at'] as String? ?? '—',
-      status: json['status'] as String? ?? 'Sent',
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+      audience: json['audience']?.toString() ?? 'All Countries',
+      scheduledAt: (json['scheduled_at'] ?? json['scheduledAt'])?.toString() ?? '—',
+      sentAt: (json['sent_at'] ?? json['sentAt'])?.toString() ?? '—',
+      status: json['status']?.toString() ?? 'Sent',
     );
   }
 
@@ -600,10 +609,10 @@ class AdminRoleItem {
 
   factory AdminRoleItem.fromJson(Map<String, dynamic> json) {
     return AdminRoleItem(
-      id: json['id'] as String? ?? '',
-      roleName: json['role_name'] as String? ?? '',
-      description: json['description'] as String? ?? '',
-      isActive: json['is_active'] as bool? ?? true,
+      id: json['id']?.toString() ?? '',
+      roleName: (json['role_name'] ?? json['roleName'])?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      isActive: (json['is_active'] ?? json['isActive']) as bool? ?? true,
     );
   }
 
@@ -648,12 +657,12 @@ class AdminSettingsModel {
 
   factory AdminSettingsModel.fromJson(Map<String, dynamic> json) {
     return AdminSettingsModel(
-      adminName: json['admin_name'] as String? ?? 'Admin',
-      adminEmail: json['admin_email'] as String? ?? 'admin@vbr.com',
-      supportEmail: json['support_email'] as String? ?? 'support@vbr.com',
-      maintenanceMode: json['maintenance_mode'] as bool? ?? false,
+      adminName: (json['admin_name'] ?? json['adminName'])?.toString() ?? 'Admin',
+      adminEmail: (json['admin_email'] ?? json['adminEmail'])?.toString() ?? 'admin@vbr.com',
+      supportEmail: (json['support_email'] ?? json['supportEmail'])?.toString() ?? 'support@vbr.com',
+      maintenanceMode: (json['maintenance_mode'] ?? json['maintenanceMode']) as bool? ?? false,
       roles: (json['roles'] as List<dynamic>? ?? [])
-          .map((e) => AdminRoleItem.fromJson(e as Map<String, dynamic>))
+          .map((e) => AdminRoleItem.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
     );
   }

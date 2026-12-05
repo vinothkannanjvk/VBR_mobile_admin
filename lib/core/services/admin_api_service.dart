@@ -1,8 +1,10 @@
 import 'package:get/get.dart';
 import '../constants/api_constants.dart';
+import 'admin_session_service.dart';
 import 'api_service.dart';
 
 abstract class IAdminApiService {
+  Future<Response> loginAdmin(String email, String password);
   Future<Response> getDashboard();
   Future<Response> getVipNumbers({String? country});
   Future<Response> saveVipNumbers(Map<String, dynamic> data);
@@ -22,8 +24,10 @@ abstract class IAdminApiService {
   Future<Response> getPredictions({String? country, String? segment});
   Future<Response> savePredictions(Map<String, dynamic> data);
   Future<Response> uploadImage(Map<String, dynamic> data);
+  Future<Response> getMonthlyFollow({String? country, String? segment});
   Future<Response> saveMonthlyFollowImage(Map<String, dynamic> data);
   Future<Response> deleteMonthlyFollowImage(String segmentKey);
+  Future<Response> getProofs({String? country, String? segment});
   Future<Response> saveProof(Map<String, dynamic> data);
   Future<Response> deleteProof(String id);
 }
@@ -37,14 +41,36 @@ class AdminApiService extends GetConnect implements IAdminApiService {
   void onInit() {
     httpClient.baseUrl = ApiConstants.baseUrl;
     httpClient.timeout = const Duration(milliseconds: ApiConstants.connectTimeout);
-    httpClient.addRequestModifier<dynamic>((request) {
+    httpClient.addRequestModifier<dynamic>((request) async {
       request.headers['Accept'] = 'application/json';
       request.headers['X-Admin-Client'] = 'VBR-Admin-Flutter';
       request.headers['Cache-Control'] = 'no-cache';
       request.headers['Pragma'] = 'no-cache';
+      if (Get.isRegistered<AdminSessionService>()) {
+        final session = Get.find<AdminSessionService>();
+        if (session.accessToken.value == null || session.accessToken.value!.isEmpty) {
+          await session.restoreAdminSession();
+        }
+        final token = session.accessToken.value;
+        if (token != null && token.isNotEmpty) {
+          request.headers['Authorization'] = 'Bearer $token';
+        }
+      }
       return request;
     });
     super.onInit();
+  }
+
+  @override
+  Future<Response> loginAdmin(String email, String password) async {
+    try {
+      return await post('/admin/auth/login', {
+        'email': email,
+        'password': password,
+      });
+    } catch (e) {
+      return Response(statusCode: 500, statusText: e.toString());
+    }
   }
 
   @override
@@ -191,7 +217,7 @@ class AdminApiService extends GetConnect implements IAdminApiService {
   @override
   Future<Response> toggleRole(String roleId, bool isActive) async {
     try {
-      return await put('${ApiConstants.adminRolesEndpoint}/$roleId', {'is_active': isActive});
+      return await put('${ApiConstants.adminRolesEndpoint}/$roleId', {'isActive': isActive});
     } catch (e) {
       return Response(statusCode: 500, statusText: e.toString());
     }
@@ -224,7 +250,32 @@ class AdminApiService extends GetConnect implements IAdminApiService {
   @override
   Future<Response> uploadImage(Map<String, dynamic> data) async {
     try {
+      final rawBytes = data['bytes'];
+      if (rawBytes is List<int> && rawBytes.isNotEmpty) {
+        final fileName = (data['fileName'] ?? 'image.jpg').toString();
+        final folder = (data['folder'] ?? 'uploads').toString();
+        final form = FormData({
+          'file': MultipartFile(rawBytes, filename: fileName),
+          'folder': folder,
+        });
+        return await post(ApiConstants.adminUploadEndpoint, form);
+      }
       return await post(ApiConstants.adminUploadEndpoint, data);
+    } catch (e) {
+      return Response(statusCode: 500, statusText: e.toString());
+    }
+  }
+
+  @override
+  Future<Response> getMonthlyFollow({String? country, String? segment}) async {
+    try {
+      final query = <String, dynamic>{};
+      if (country != null && country.isNotEmpty) query['country'] = country;
+      if (segment != null && segment.isNotEmpty) query['segment'] = segment;
+      return await get(
+        ApiConstants.adminMonthlyFollowEndpoint,
+        query: query.isNotEmpty ? query : null,
+      );
     } catch (e) {
       return Response(statusCode: 500, statusText: e.toString());
     }
@@ -243,6 +294,21 @@ class AdminApiService extends GetConnect implements IAdminApiService {
   Future<Response> deleteMonthlyFollowImage(String segmentKey) async {
     try {
       return await delete('${ApiConstants.adminMonthlyFollowImagesEndpoint}/$segmentKey');
+    } catch (e) {
+      return Response(statusCode: 500, statusText: e.toString());
+    }
+  }
+
+  @override
+  Future<Response> getProofs({String? country, String? segment}) async {
+    try {
+      final query = <String, dynamic>{};
+      if (country != null && country.isNotEmpty) query['country'] = country;
+      if (segment != null && segment.isNotEmpty) query['segment'] = segment;
+      return await get(
+        ApiConstants.adminResultsProofEndpoint,
+        query: query.isNotEmpty ? query : null,
+      );
     } catch (e) {
       return Response(statusCode: 500, statusText: e.toString());
     }

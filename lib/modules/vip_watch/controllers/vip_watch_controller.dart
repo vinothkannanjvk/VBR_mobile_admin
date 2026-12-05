@@ -455,10 +455,11 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
       final seenDateSegments = <String>{};
       bool seenIndia = false;
       for (final v in vips) {
+        final cLower = v.country.toLowerCase();
         final seg = v.segment ??
-            (v.country.toLowerCase().contains('singapore')
+            (cLower.contains('singapore')
                 ? 'singapore_pools'
-                : (v.country.toLowerCase().contains('india') ? 'kerala_dear' : 'mpt'));
+                : (cLower.contains('india') ? 'kerala_dear' : 'mpt'));
         final focus = v.todayFocus ?? (v.numbers.isNotEmpty ? v.numbers.first : null);
         if (focus != null && focus.isNotEmpty && !seenSegments.contains(seg)) {
           seenSegments.add(seg);
@@ -468,7 +469,29 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
           seenDateSegments.add(seg);
           vipDateBySegment[seg] = v.date.trim();
         }
-        if ((v.country.toLowerCase().contains('india') || seg == 'kerala_dear') && !seenIndia) {
+        if (v.numbers.isNotEmpty || v.numbers3D.isNotEmpty) {
+          final list4d = v.type == '3D' ? const <String>[] : v.numbers;
+          final list3d = v.numbers3D.isNotEmpty
+              ? v.numbers3D
+              : (v.type == '3D' ? v.numbers : const <String>[]);
+          if (seg == 'mpt') {
+            if (list4d.isNotEmpty) mpt4D = list4d;
+            if (list3d.isNotEmpty) mpt3D = list3d;
+          } else if (seg == 'daily_draw') {
+            if (list4d.isNotEmpty) daily4D = list4d;
+            if (list3d.isNotEmpty) daily3D = list3d;
+          } else if (seg == 'east_malaysia') {
+            if (list4d.isNotEmpty) east4D = list4d;
+            if (list3d.isNotEmpty) east3D = list3d;
+          } else if (seg == 'singapore_pools') {
+            if (list4d.isNotEmpty) sg4D = list4d;
+            if (list3d.isNotEmpty) sg3D = list3d;
+          } else if (seg == 'kerala_dear' || seg == 'india_kerala') {
+            if (list4d.isNotEmpty) in4D = list4d;
+            if (list3d.isNotEmpty) in3D = list3d;
+          }
+        }
+        if ((cLower.contains('india') || seg == 'kerala_dear' || seg == 'india_kerala') && !seenIndia) {
           seenIndia = true;
           if (v.allBoard != null && v.allBoard!.isNotEmpty) indiaVipAllBoard.value = v.allBoard!;
           if (v.abc != null && v.abc!.isNotEmpty) indiaVipAbc.value = v.abc!;

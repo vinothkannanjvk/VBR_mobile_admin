@@ -20,6 +20,14 @@ class PrivacyController extends GetxController {
     loadPrivacy();
   }
 
+  @override
+  void onReady() {
+    super.onReady();
+    if (!Get.testMode) {
+      loadPrivacy();
+    }
+  }
+
   Future<void> loadPrivacy() async {
     if (isLoading.value) return;
     isLoading.value = true;

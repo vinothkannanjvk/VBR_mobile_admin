@@ -5,7 +5,7 @@ import '../../../core/services/session_service.dart';
 import '../../../data/models/notification_model.dart';
 import '../../../data/repositories/app_repository.dart';
 
-class NotificationsController extends GetxController {
+class NotificationsController extends GetxController with WidgetsBindingObserver {
   final AppRepository repository;
   final SessionService? sessionService;
 
@@ -25,6 +25,7 @@ class NotificationsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     if (notifications.isEmpty) {
       final country = sessionService?.selectedCountry.value;
       final initialList = repository.getNotifications().where((n) {
@@ -48,6 +49,19 @@ class NotificationsController extends GetxController {
     if (!Get.testMode) {
       refreshNotifications();
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !Get.testMode) {
+      refreshNotifications();
+    }
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
   }
 
   Future<void> loadNotifications({bool showLoading = true}) async {

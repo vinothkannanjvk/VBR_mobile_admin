@@ -21,14 +21,21 @@ export class NotificationsService {
   async findForMobile(query: NotificationsQueryDto) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
+    const rawAudience = (query.audience ?? query.country)?.trim();
+    const audienceLower = rawAudience?.toLowerCase() ?? '';
+    const filterByAudience =
+      Boolean(rawAudience) &&
+      audienceLower !== 'all' &&
+      audienceLower !== 'all countries';
 
     const where: Prisma.NotificationWhereInput = {
       status: NotificationStatus.Sent,
-      ...(query.audience && query.audience !== 'All Countries'
+      ...(filterByAudience
         ? {
             OR: [
-              { audience: 'All Countries' },
-              { audience: { equals: query.audience, mode: 'insensitive' } },
+              { audience: { equals: 'All Countries', mode: 'insensitive' } },
+              { audience: { equals: 'All', mode: 'insensitive' } },
+              { audience: { equals: rawAudience!, mode: 'insensitive' } },
             ],
           }
         : {}),

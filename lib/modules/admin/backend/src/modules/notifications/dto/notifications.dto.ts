@@ -9,6 +9,14 @@ export class NotificationsQueryDto extends PaginationQueryDto {
   @IsString()
   audience?: string;
 
+  @ApiPropertyOptional({
+    example: 'Malaysia',
+    description: 'Alias for audience used by the mobile app',
+  })
+  @IsOptional()
+  @IsString()
+  country?: string;
+
   @ApiPropertyOptional({ enum: NotificationStatus })
   @IsOptional()
   @IsEnum(NotificationStatus)

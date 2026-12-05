@@ -2159,13 +2159,23 @@ class AdminController extends GetxController {
       return;
     }
 
-    await repository.sendNotification(
-      title: notifTitleController.text.trim(),
-      message: notifMessageController.text.trim(),
-      audience: notifAudience.value,
-      isScheduled: isScheduleDelivery.value,
-      scheduledTime: '${scheduledDate.value}, ${scheduledTime.value}',
-    );
+    try {
+      await repository.sendNotification(
+        title: notifTitleController.text.trim(),
+        message: notifMessageController.text.trim(),
+        audience: notifAudience.value,
+        isScheduled: isScheduleDelivery.value,
+        scheduledTime: '${scheduledDate.value}, ${scheduledTime.value}',
+      );
+    } catch (e) {
+      _showSnackbar(
+        'Send Failed',
+        e.toString().replaceFirst('Exception: ', ''),
+        backgroundColor: const Color(0xFF381015),
+        colorText: const Color(0xFFFF5252),
+      );
+      return;
+    }
 
     await loadNotifications();
 

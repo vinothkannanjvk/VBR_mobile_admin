@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -79,6 +80,8 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
   // Loading & Error states
   final RxBool isLoading = false.obs;
   final RxnString errorMessage = RxnString();
+  Timer? _autoRefreshTimer;
+  int _loadGeneration = 0;
 
   // Reactive Today Focus Number and Date caches by segment for live API/Admin sync
   final RxMap<String, String> todayFocusBySegment = <String, String>{}.obs;
@@ -261,6 +264,12 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
     resolveCountryFromNavigation();
+    if (!Get.testMode && repository.provider.apiService != null) {
+      _autoRefreshTimer = Timer.periodic(
+        const Duration(seconds: 8),
+        (_) => loadVipData(silent: true),
+      );
+    }
   }
 
   @override
@@ -283,6 +292,8 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
 
   @override
   void onClose() {
+    _autoRefreshTimer?.cancel();
+    _autoRefreshTimer = null;
     WidgetsBinding.instance.removeObserver(this);
     isNavigating.value = false;
     super.onClose();
@@ -405,24 +416,67 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
     await loadVipData(force: true);
   }
 
-  Future<void> loadVipData({bool force = false}) async {
-    if (isLoading.value && !force) return;
-    isLoading.value = true;
-    errorMessage.value = null;
+  Future<void> loadVipData({bool force = false, bool silent = false}) async {
+    if (isLoading.value && (!force || silent)) return;
+    final gen = ++_loadGeneration;
+    if (!silent) {
+      isLoading.value = true;
+      errorMessage.value = null;
+    }
 
     try {
-      // 1. Read any already-cached values from PredictionRepository
+      // 1. Hydrate from cached VIP items first (instant render before network completes)
+      for (final segKey in const ['mpt', 'daily_draw', 'east_malaysia', 'singapore_pools', 'kerala_dear']) {
+        final cachedVip = repository.getVipItemForSegment(segKey);
+        if (cachedVip != null) {
+          final focus = (cachedVip.todayFocus != null && cachedVip.todayFocus!.trim().isNotEmpty)
+              ? cachedVip.todayFocus!.trim()
+              : (cachedVip.numbers.isNotEmpty ? cachedVip.numbers.join(', ') : '');
+          if (focus.isNotEmpty && (todayFocusBySegment[segKey]?.isEmpty ?? true)) {
+            todayFocusBySegment[segKey] = focus;
+          }
+          if (cachedVip.date.trim().isNotEmpty && (vipDateBySegment[segKey]?.isEmpty ?? true)) {
+            vipDateBySegment[segKey] = cachedVip.date.trim();
+          }
+          if (segKey == 'kerala_dear') {
+            if (indiaVipAllBoard.value.isEmpty && cachedVip.allBoard != null && cachedVip.allBoard!.isNotEmpty) {
+              indiaVipAllBoard.value = cachedVip.allBoard!;
+            }
+            if (indiaVipAbc.value.isEmpty && cachedVip.abc != null && cachedVip.abc!.isNotEmpty) {
+              indiaVipAbc.value = cachedVip.abc!;
+            }
+            if (indiaVipAbAcBc.value.isEmpty && cachedVip.abAcBc != null && cachedVip.abAcBc!.isNotEmpty) {
+              indiaVipAbAcBc.value = cachedVip.abAcBc!;
+            }
+            if (indiaVip4D.value.isEmpty && cachedVip.d4 != null && cachedVip.d4!.isNotEmpty) {
+              indiaVip4D.value = cachedVip.d4!;
+            }
+          }
+        }
+      }
+
+      // Prediction date & fallback focus (only fill when VIP focus/date is still empty)
       final mptPred = repository.getMptPrediction();
       final dailyPred = repository.getDailyDrawPrediction();
       final eastPred = repository.getEastMalaysiaPrediction();
       final sgPred = repository.getSingaporePoolPrediction();
       final inPred = repository.getKeralaPrediction();
 
-      if (mptPred.todayFocus.isNotEmpty) todayFocusBySegment['mpt'] = mptPred.todayFocus;
-      if (dailyPred.todayFocus.isNotEmpty) todayFocusBySegment['daily_draw'] = dailyPred.todayFocus;
-      if (eastPred.todayFocus.isNotEmpty) todayFocusBySegment['east_malaysia'] = eastPred.todayFocus;
-      if (sgPred.todayFocus.isNotEmpty) todayFocusBySegment['singapore_pools'] = sgPred.todayFocus;
-      if (inPred.todayFocus.isNotEmpty) todayFocusBySegment['kerala_dear'] = inPred.todayFocus;
+      if ((todayFocusBySegment['mpt']?.isEmpty ?? true) && mptPred.todayFocus.isNotEmpty) {
+        todayFocusBySegment['mpt'] = mptPred.todayFocus;
+      }
+      if ((todayFocusBySegment['daily_draw']?.isEmpty ?? true) && dailyPred.todayFocus.isNotEmpty) {
+        todayFocusBySegment['daily_draw'] = dailyPred.todayFocus;
+      }
+      if ((todayFocusBySegment['east_malaysia']?.isEmpty ?? true) && eastPred.todayFocus.isNotEmpty) {
+        todayFocusBySegment['east_malaysia'] = eastPred.todayFocus;
+      }
+      if ((todayFocusBySegment['singapore_pools']?.isEmpty ?? true) && sgPred.todayFocus.isNotEmpty) {
+        todayFocusBySegment['singapore_pools'] = sgPred.todayFocus;
+      }
+      if ((todayFocusBySegment['kerala_dear']?.isEmpty ?? true) && inPred.todayFocus.isNotEmpty) {
+        todayFocusBySegment['kerala_dear'] = inPred.todayFocus;
+      }
 
       if (mptPred.date.isNotEmpty) predictionDateBySegment['mpt'] = mptPred.date;
       if (dailyPred.date.isNotEmpty) predictionDateBySegment['daily_draw'] = dailyPred.date;
@@ -430,25 +484,7 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
       if (sgPred.date.isNotEmpty) predictionDateBySegment['singapore_pools'] = sgPred.date;
       if (inPred.date.isNotEmpty) predictionDateBySegment['kerala_dear'] = inPred.date;
 
-      // Hydrate any cached VIP items from PredictionRepository (instant render across Malaysia, Singapore, India)
-      for (final segKey in const ['mpt', 'daily_draw', 'east_malaysia', 'singapore_pools', 'kerala_dear']) {
-        final cachedVip = repository.getVipItemForSegment(segKey);
-        if (cachedVip != null) {
-          final focus = (cachedVip.todayFocus != null && cachedVip.todayFocus!.trim().isNotEmpty)
-              ? cachedVip.todayFocus!.trim()
-              : (cachedVip.numbers.isNotEmpty ? cachedVip.numbers.join(', ') : '');
-          if (focus.isNotEmpty) todayFocusBySegment[segKey] = focus;
-          if (cachedVip.date.trim().isNotEmpty) vipDateBySegment[segKey] = cachedVip.date.trim();
-          if (segKey == 'kerala_dear') {
-            if (cachedVip.allBoard != null && cachedVip.allBoard!.isNotEmpty) indiaVipAllBoard.value = cachedVip.allBoard!;
-            if (cachedVip.abc != null && cachedVip.abc!.isNotEmpty) indiaVipAbc.value = cachedVip.abc!;
-            if (cachedVip.abAcBc != null && cachedVip.abAcBc!.isNotEmpty) indiaVipAbAcBc.value = cachedVip.abAcBc!;
-            if (cachedVip.d4 != null && cachedVip.d4!.isNotEmpty) indiaVip4D.value = cachedVip.d4!;
-          }
-        }
-      }
-
-      // Check if live AdminController is registered in-process
+      // Check if live AdminController is registered in-process (unit tests / hybrid mode)
       Map<String, List<String>>? adminVipStore;
       if (Get.isRegistered<AdminController>()) {
         final adminCtrl = Get.find<AdminController>();
@@ -479,16 +515,24 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
         indiaVip4D.value = adminVipStore!['India_4D']!.first;
       }
 
-      // 2. Fetch live data from backend API
-      if (repository.provider.apiService != null) {
-        final syncedPred = await repository.fetchAndSyncPrediction(currentSegmentKey);
-        if (syncedPred != null && syncedPred.date.trim().isNotEmpty) {
-          predictionDateBySegment[currentSegmentKey] = syncedPred.date.trim();
-        }
-      }
-
+      // 2. Fetch live data from public backend API whenever ApiService is wired.
+      // Use PredictionRepository.fetchVipNumbers() (/api/v1/vip) rather than
+      // AdminRepository.getVipNumbers() (/api/v1/admin/vip) because mobile users
+      // do not hold an admin JWT token and would fail with 401 and keep stale data.
       List<AdminVipItem> vips = [];
-      if (adminRepository != null) {
+      if (repository.provider.apiService != null) {
+        final activeSeg = currentSegmentKey;
+        final results = await Future.wait<dynamic>([
+          repository.fetchVipNumbers(),
+          repository.fetchAndSyncPrediction(activeSeg).catchError((_) => null),
+        ]);
+        if (gen != _loadGeneration) return;
+        vips = results[0] as List<AdminVipItem>;
+        final syncedPred = results[1];
+        if (syncedPred != null && syncedPred.date.toString().trim().isNotEmpty) {
+          predictionDateBySegment[activeSeg] = syncedPred.date.toString().trim();
+        }
+      } else if (adminRepository != null) {
         vips = await adminRepository!.getVipNumbers();
       } else {
         vips = await repository.fetchVipNumbers();
@@ -570,9 +614,13 @@ class VipWatchController extends GetxController with WidgetsBindingObserver {
         in3D: in3D,
       );
     } catch (_) {
-      errorMessage.value = 'Unable to load VIP numbers. Please check your connection and try again.';
+      if (!silent || !hasData) {
+        errorMessage.value = 'Unable to load VIP numbers. Please check your connection and try again.';
+      }
     } finally {
-      isLoading.value = false;
+      if (!silent && gen == _loadGeneration) {
+        isLoading.value = false;
+      }
     }
   }
 

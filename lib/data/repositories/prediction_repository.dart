@@ -88,6 +88,9 @@ class PredictionRepository {
       return _vipStoreBySegment.values.toList();
     }
     final list = await provider.fetchVipNumbers(country: country);
+    if (country == null || country.isEmpty) {
+      _vipStoreBySegment.clear();
+    }
     final seenSegments = <String>{};
     for (final v in list) {
       final seg = v.segment ??

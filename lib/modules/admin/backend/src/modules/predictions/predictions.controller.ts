@@ -1,21 +1,20 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { UserRole } from '@prisma/client';
-import { ADMIN_ROLES, Roles } from '../../common/decorators/roles.decorator';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Public } from '../../common/decorators/public.decorator';
 import { PredictionQueryDto } from './dto/prediction.dto';
 import { PredictionsService } from './predictions.service';
 
 @ApiTags('Mobile Predictions')
-@ApiBearerAuth('JWT-auth')
-@Roles(UserRole.USER, ...ADMIN_ROLES)
+@Public()
 @Controller('predictions')
 export class PredictionsController {
   constructor(private readonly predictionsService: PredictionsService) {}
 
   @Get()
   @ApiOperation({ summary: 'List published predictions for mobile app' })
-  findAll(@Query() query: PredictionQueryDto) {
-    return this.predictionsService.findPublished(query);
+  async findAll(@Query() query: PredictionQueryDto) {
+    const res = await this.predictionsService.findPublished(query);
+    return res.items;
   }
 
   @Get(':segment')

@@ -29,13 +29,28 @@ export class TransformInterceptor<T> implements NestInterceptor<T, ApiEnvelope<T
     }
 
     return next.handle().pipe(
-      map((data) => ({
-        success: true,
-        statusCode: response.statusCode,
-        data,
-        timestamp: new Date().toISOString(),
-        path: request.originalUrl || request.url,
-      })),
+      map((data) => {
+        // Keep mobile list endpoints returning bare arrays for installed mobile APK compatibility
+        // while keeping enveloped `{ success, statusCode, data }` for objects and admin routes.
+        if (Array.isArray(data) && !request.path.includes('/admin/')) {
+          return data as unknown as T;
+        }
+        const topLevel =
+          data !== null &&
+          typeof data === 'object' &&
+          !Array.isArray(data) &&
+          !Buffer.isBuffer(data)
+            ? (data as Record<string, unknown>)
+            : {};
+        return {
+          ...topLevel,
+          success: true,
+          statusCode: response.statusCode,
+          data,
+          timestamp: new Date().toISOString(),
+          path: request.originalUrl || request.url,
+        };
+      }),
     );
   }
 }

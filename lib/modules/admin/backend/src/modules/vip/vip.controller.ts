@@ -1,13 +1,11 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { UserRole } from '@prisma/client';
-import { ADMIN_ROLES, Roles } from '../../common/decorators/roles.decorator';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Public } from '../../common/decorators/public.decorator';
 import { VipQueryDto } from './dto/vip.dto';
 import { VipService } from './vip.service';
 
 @ApiTags('Mobile VIP Numbers')
-@ApiBearerAuth('JWT-auth')
-@Roles(UserRole.USER, ...ADMIN_ROLES)
+@Public()
 @Controller('vip')
 export class VipController {
   constructor(private readonly vipService: VipService) {}

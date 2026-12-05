@@ -1,20 +1,21 @@
 import 'package:flutter/foundation.dart';
 
 class ApiConstants {
-  // Enable production Azure backend via `--dart-define=USE_PRODUCTION_AZURE=true`
-  // or override directly via `--dart-define=API_BASE_URL=https://.../api/v1`.
+  // Production Azure backend is enabled by default for mobile builds.
+  // Override locally via `--dart-define=USE_PRODUCTION_AZURE=false`
+  // or `--dart-define=API_BASE_URL=http://.../api/v1`.
   static const bool useProductionAzure = bool.fromEnvironment(
     'USE_PRODUCTION_AZURE',
-    defaultValue: false,
+    defaultValue: true,
   );
   static const String apiBaseUrlOverride = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: '',
   );
   static const String sharedGatewayBase =
-      'https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net';
+      'https://vbr-api.gentlerock-8d88694a.centralindia.azurecontainerapps.io';
   static const String azureProductionUrl =
-      '$sharedGatewayBase/vbr/api/v1';
+      '$sharedGatewayBase/api/v1';
 
   // Active API base URL (Active on port 4000 in local dev)
   static String get baseUrl {

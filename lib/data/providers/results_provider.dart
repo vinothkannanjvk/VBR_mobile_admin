@@ -27,12 +27,10 @@ class ResultsProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load results (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is List) {
-      return (res.body as List)
-          .map((e) => ResultModel.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList();
-    }
-    return const [];
+    final list = ApiService.unwrapList(res.body);
+    return list
+        .map((e) => ResultModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 
   Future<List<Map<String, dynamic>>> fetchWinningProofs({String? country}) async {
@@ -44,18 +42,20 @@ class ResultsProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load proofs (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is List) {
-      return (res.body as List).map((e) {
-        final m = Map<String, dynamic>.from(e as Map);
-        if (m['badgeColor'] is int) {
-          m['badgeColor'] = Color(m['badgeColor'] as int);
-        } else if (m['badgeColor'] is! Color) {
-          m['badgeColor'] = AppColors.goldLight;
-        }
-        return m;
-      }).toList();
-    }
-    return const [];
+    final list = ApiService.unwrapList(res.body);
+    return list.map((e) {
+      final m = Map<String, dynamic>.from(e as Map);
+      if (m['badgeColor'] is int) {
+        m['badgeColor'] = Color(m['badgeColor'] as int);
+      } else if (m['badgeColor'] is String && m['badgeColor'].toString().startsWith('#')) {
+        final hex = m['badgeColor'].toString().replaceFirst('#', '');
+        final val = int.tryParse(hex.length == 6 ? 'FF$hex' : hex, radix: 16);
+        m['badgeColor'] = val != null ? Color(val) : AppColors.goldLight;
+      } else if (m['badgeColor'] is! Color) {
+        m['badgeColor'] = AppColors.goldLight;
+      }
+      return m;
+    }).toList();
   }
 
   Future<Map<String, dynamic>?> fetchMonthlyFollow({String? segment, String? country}) async {
@@ -70,8 +70,9 @@ class ResultsProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load follow numbers (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is Map) {
-      return Map<String, dynamic>.from(res.body as Map);
+    final unwrapped = ApiService.unwrapData(res.body);
+    if (unwrapped is Map) {
+      return Map<String, dynamic>.from(unwrapped);
     }
     return null;
   }

@@ -160,7 +160,10 @@ export class AuthService {
   }
 
   async loginMobile(dto: LoginDto, ipAddress?: string, userAgent?: string) {
-    const cleanId = dto.identifier.trim();
+    const cleanId = (dto.identifier ?? dto.email ?? '').trim();
+    if (!cleanId) {
+      throw new BadRequestException('Email or mobile number is required.');
+    }
     const normalizedPhone = this.normalizePhone(cleanId);
 
     const user = await this.prisma.user.findFirst({
@@ -317,7 +320,10 @@ export class AuthService {
   }
 
   async forgotPassword(dto: ForgotPasswordDto) {
-    const cleanId = dto.identifier.trim();
+    const cleanId = (dto.identifier ?? dto.email ?? '').trim();
+    if (!cleanId) {
+      throw new BadRequestException('Email or mobile number is required.');
+    }
     const normalizedPhone = this.normalizePhone(cleanId);
 
     const user = await this.prisma.user.findFirst({

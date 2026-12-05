@@ -16,12 +16,10 @@ class PredictionProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load predictions (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is List) {
-      return (res.body as List)
-          .map((e) => PredictionModel.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList();
-    }
-    return [];
+    final list = ApiService.unwrapList(res.body);
+    return list
+        .map((e) => PredictionModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 
   /// Asynchronously fetches a single segment prediction from the backend API.
@@ -31,8 +29,9 @@ class PredictionProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load predictions (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is Map && (res.body as Map).isNotEmpty) {
-      return PredictionModel.fromJson(Map<String, dynamic>.from(res.body as Map));
+    final unwrapped = ApiService.unwrapData(res.body);
+    if (unwrapped is Map && unwrapped.isNotEmpty) {
+      return PredictionModel.fromJson(Map<String, dynamic>.from(unwrapped));
     }
     return PredictionModel.empty(segment);
   }
@@ -47,12 +46,10 @@ class PredictionProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load VIP numbers (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is List) {
-      return (res.body as List)
-          .map((e) => AdminVipItem.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList();
-    }
-    return [];
+    final list = ApiService.unwrapList(res.body);
+    return list
+        .map((e) => AdminVipItem.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 
   // Empty structural placeholders (no hardcoded business data)

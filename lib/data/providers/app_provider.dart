@@ -20,12 +20,10 @@ class AppProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load notifications (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is List) {
-      return (res.body as List)
-          .map((e) => NotificationModel.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList();
-    }
-    return const [];
+    final list = ApiService.unwrapList(res.body);
+    return list
+        .map((e) => NotificationModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
   }
 
   Future<bool> markNotificationAsRead(String id) async {
@@ -74,8 +72,9 @@ class AppProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load About Us (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is Map && res.body['content'] != null) {
-      return res.body['content'].toString();
+    final unwrapped = ApiService.unwrapData(res.body);
+    if (unwrapped is Map && unwrapped['content'] != null) {
+      return unwrapped['content'].toString();
     }
     return '';
   }
@@ -86,8 +85,9 @@ class AppProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load Terms & Conditions (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is Map && res.body['content'] != null) {
-      final text = res.body['content'].toString();
+    final unwrapped = ApiService.unwrapData(res.body);
+    if (unwrapped is Map && unwrapped['content'] != null) {
+      final text = unwrapped['content'].toString();
       return text
           .split(RegExp(r'\r?\n'))
           .map((e) => e.trim())
@@ -103,8 +103,9 @@ class AppProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load Privacy Policy (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is Map && res.body['content'] != null) {
-      final text = res.body['content'].toString();
+    final unwrapped = ApiService.unwrapData(res.body);
+    if (unwrapped is Map && unwrapped['content'] != null) {
+      final text = unwrapped['content'].toString();
       return text
           .split(RegExp(r'\r?\n'))
           .map((e) => e.trim())
@@ -120,8 +121,9 @@ class AppProvider {
     if (!res.isOk || res.hasError) {
       throw Exception('Failed to load content (${res.statusCode ?? 'network error'})');
     }
-    if (res.body is Map) {
-      return Map<String, dynamic>.from(res.body as Map);
+    final unwrapped = ApiService.unwrapData(res.body);
+    if (unwrapped is Map) {
+      return Map<String, dynamic>.from(unwrapped);
     }
     return {};
   }

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class AdminLoginDto {
   @ApiProperty({ example: 'admin@vbr.com' })
@@ -13,10 +13,15 @@ export class AdminLoginDto {
 }
 
 export class ForgotPasswordDto {
-  @ApiProperty({ example: 'vip@vbranalyst.com', description: 'Registered email or mobile number' })
+  @ApiProperty({ example: 'vip@vbranalyst.com', description: 'Registered email or mobile number', required: false })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  identifier!: string;
+  identifier?: string;
+
+  @ApiProperty({ example: 'vip@vbranalyst.com', description: 'Email alias for registered email', required: false })
+  @IsOptional()
+  @IsString()
+  email?: string;
 }
 
 export class ResetPasswordDto {

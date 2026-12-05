@@ -161,7 +161,7 @@ void main() {
 
       final resolved = ApiConstants.resolveImageUrl('/uploads/proof_mpt_12345.png');
       expect(resolved, contains('/uploads/proof_mpt_12345.png'));
-      expect(resolved, startsWith('http://'));
+      expect(resolved, anyOf(startsWith('https://'), startsWith('http://')));
     });
   });
 

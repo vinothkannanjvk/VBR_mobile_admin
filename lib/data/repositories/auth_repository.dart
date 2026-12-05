@@ -118,6 +118,20 @@ class AuthRepository implements IAuthRepository {
     return '$day $month $year, $hourStr:$minute $ampm';
   }
 
+  static Map<String, dynamic> _asMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    return <String, dynamic>{};
+  }
+
+  static ({Map<String, dynamic> raw, Map<String, dynamic> body, bool success}) _parseApiBody(dynamic resBody) {
+    final raw = _asMap(resBody);
+    final unwrapped = ApiService.unwrapData(raw);
+    final body = unwrapped is Map ? _asMap(unwrapped) : raw;
+    final success = raw['success'] == true || body['success'] == true;
+    return (raw: raw, body: body, success: success);
+  }
+
   void _syncWithAdmin(AdminUserActivityItem activityItem) {
     if (Get.isRegistered<IAdminRepository>()) {
       final adminRepo = Get.find<IAdminRepository>();
@@ -152,15 +166,17 @@ class AuthRepository implements IAuthRepository {
       try {
         final res = await apiService!.postRequest('/auth/login', {
           'email': cleanEmail,
+          'identifier': cleanEmail,
           'password': password,
         });
 
         if (res.body != null) {
-          final body = res.body is Map ? Map<String, dynamic>.from(res.body as Map) : <String, dynamic>{};
-          final success = body['success'] == true;
+          final parsed = _parseApiBody(res.body);
+          final raw = parsed.raw;
+          final body = parsed.body;
 
-          if (res.isOk && success) {
-            final uMap = body['user'] is Map ? Map<String, dynamic>.from(body['user'] as Map) : body;
+          if (res.isOk && parsed.success) {
+            final uMap = body['user'] is Map ? _asMap(body['user']) : body;
             final user = UserModel.fromJson(uMap).copyWith(
               token: (body['token'] ?? body['accessToken'])?.toString(),
               accessToken: (body['accessToken'] ?? body['token'])?.toString(),
@@ -170,14 +186,19 @@ class AuthRepository implements IAuthRepository {
             _syncWithAdmin(activityItem);
 
             return AuthResponse.success(
-              message: (body['message'] ?? 'Login successful').toString(),
+              message: (body['message'] ?? raw['message'] ?? 'Login successful').toString(),
               user: user,
               token: user.token,
               accessToken: user.accessToken,
               refreshToken: user.refreshToken,
             );
-          } else if (body['message'] != null) {
-            return AuthResponse.failure(message: body['message'].toString());
+          } else if (raw['message'] != null || body['message'] != null) {
+            return AuthResponse.failure(
+              message: ApiService.extractErrorMessage(
+                raw,
+                ApiService.extractErrorMessage(body, 'Invalid email or password.'),
+              ),
+            );
           }
         }
         return AuthResponse.failure(
@@ -252,11 +273,12 @@ class AuthRepository implements IAuthRepository {
         });
 
         if (res.body != null) {
-          final body = res.body is Map ? Map<String, dynamic>.from(res.body as Map) : <String, dynamic>{};
-          final success = body['success'] == true;
+          final parsed = _parseApiBody(res.body);
+          final raw = parsed.raw;
+          final body = parsed.body;
 
-          if (res.isOk && success) {
-            final uMap = body['user'] is Map ? Map<String, dynamic>.from(body['user'] as Map) : body;
+          if (res.isOk && parsed.success) {
+            final uMap = body['user'] is Map ? _asMap(body['user']) : body;
             final user = UserModel.fromJson(uMap).copyWith(
               token: (body['token'] ?? body['accessToken'])?.toString(),
               accessToken: (body['accessToken'] ?? body['token'])?.toString(),
@@ -266,14 +288,19 @@ class AuthRepository implements IAuthRepository {
             _syncWithAdmin(activityItem);
 
             return AuthResponse.success(
-              message: (body['message'] ?? 'Account registered successfully').toString(),
+              message: (body['message'] ?? raw['message'] ?? 'Account registered successfully').toString(),
               user: user,
               token: user.token,
               accessToken: user.accessToken,
               refreshToken: user.refreshToken,
             );
-          } else if (body['message'] != null) {
-            return AuthResponse.failure(message: body['message'].toString());
+          } else if (raw['message'] != null || body['message'] != null) {
+            return AuthResponse.failure(
+              message: ApiService.extractErrorMessage(
+                raw,
+                ApiService.extractErrorMessage(body, 'Registration failed.'),
+              ),
+            );
           }
         }
         return AuthResponse.failure(
@@ -335,23 +362,30 @@ class AuthRepository implements IAuthRepository {
           'refreshToken': cleanToken,
         });
         if (res.body != null) {
-          final body = res.body is Map ? Map<String, dynamic>.from(res.body as Map) : <String, dynamic>{};
-          if (res.isOk && body['success'] == true) {
-            final uMap = body['user'] is Map ? Map<String, dynamic>.from(body['user'] as Map) : body;
+          final parsed = _parseApiBody(res.body);
+          final raw = parsed.raw;
+          final body = parsed.body;
+          if (res.isOk && parsed.success) {
+            final uMap = body['user'] is Map ? _asMap(body['user']) : body;
             final user = UserModel.fromJson(uMap).copyWith(
               token: (body['token'] ?? body['accessToken'])?.toString(),
               accessToken: (body['accessToken'] ?? body['token'])?.toString(),
               refreshToken: (body['refreshToken'] ?? cleanToken).toString(),
             );
             return AuthResponse.success(
-              message: (body['message'] ?? 'Token refreshed successfully').toString(),
+              message: (body['message'] ?? raw['message'] ?? 'Token refreshed successfully').toString(),
               user: user,
               token: user.token,
               accessToken: user.accessToken,
               refreshToken: user.refreshToken,
             );
-          } else if (body['message'] != null) {
-            return AuthResponse.failure(message: body['message'].toString());
+          } else if (raw['message'] != null || body['message'] != null) {
+            return AuthResponse.failure(
+              message: ApiService.extractErrorMessage(
+                raw,
+                ApiService.extractErrorMessage(body, 'Token refresh failed'),
+              ),
+            );
           }
         }
       } catch (e) {
@@ -426,13 +460,20 @@ class AuthRepository implements IAuthRepository {
           'identifier': cleanId,
         });
         if (res.body != null) {
-          final body = res.body is Map ? Map<String, dynamic>.from(res.body as Map) : <String, dynamic>{};
-          if (res.isOk && body['success'] == true) {
+          final parsed = _parseApiBody(res.body);
+          final raw = parsed.raw;
+          final body = parsed.body;
+          if (res.isOk && parsed.success) {
             return AuthResponse.success(
-              message: (body['message'] ?? 'Password reset link sent successfully to $cleanId').toString(),
+              message: (body['message'] ?? raw['message'] ?? 'Password reset link sent successfully to $cleanId').toString(),
             );
-          } else if (body['message'] != null) {
-            return AuthResponse.failure(message: body['message'].toString());
+          } else if (raw['message'] != null || body['message'] != null) {
+            return AuthResponse.failure(
+              message: ApiService.extractErrorMessage(
+                raw,
+                ApiService.extractErrorMessage(body, 'Unable to connect to server. Please try again.'),
+              ),
+            );
           }
         }
         return AuthResponse.failure(

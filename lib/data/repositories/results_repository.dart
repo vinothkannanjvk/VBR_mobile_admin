@@ -93,6 +93,16 @@ class ResultsRepository {
           setMonthlyFollowImage(k.toString(), v.toString());
         }
       });
+    } else if (data != null && data['images'] is List) {
+      for (final item in (data['images'] as List)) {
+        if (item is Map) {
+          final seg = item['segment']?.toString();
+          final url = item['imageUrl']?.toString();
+          if (seg != null && seg.isNotEmpty && url != null && url.isNotEmpty) {
+            setMonthlyFollowImage(seg, url);
+          }
+        }
+      }
     }
     return data;
   }

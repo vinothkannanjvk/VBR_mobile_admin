@@ -25,6 +25,16 @@ export class RegisterDto {
   @MinLength(7)
   phone!: string;
 
+  @ApiPropertyOptional({ example: '+91 98765 42120' })
+  @IsOptional()
+  @IsString()
+  mobileNumber?: string;
+
+  @ApiPropertyOptional({ example: '+91' })
+  @IsOptional()
+  @IsString()
+  countryCode?: string;
+
   @ApiProperty({ example: 'password123', minLength: 6 })
   @IsString()
   @MinLength(6)

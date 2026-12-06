@@ -3,10 +3,9 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/widgets/country_flag.dart';
-import '../../../../core/widgets/fullscreen_image_viewer.dart';
-import '../../../../core/widgets/safe_image_display.dart';
 import '../../controllers/admin_controller.dart';
 import '../../widgets/admin_common_widgets.dart';
+import '../../widgets/admin_segment_image_gallery.dart';
 
 class AdminResultsProofScreen extends StatelessWidget {
   final AdminController controller;
@@ -250,9 +249,9 @@ class AdminResultsProofScreen extends StatelessWidget {
     String? segmentNumberTag,
   }) {
     return Obx(() {
-      final hasProof = controller.hasProofFor(keyName);
-      final proofUrl = controller.getProofUrlFor(keyName);
-      final docName = controller.getProofDocNameFor(keyName);
+      final proofUrls = controller.getProofUrlsFor(keyName);
+      final docNames = controller.getProofDocNamesFor(keyName);
+      final hasProof = proofUrls.isNotEmpty;
       final isUploading = controller.isUploadingProof[keyName] ?? false;
 
       return Container(
@@ -301,7 +300,7 @@ class AdminResultsProofScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        hasProof ? 'Proof Attached' : 'No Proof',
+                        hasProof ? '${proofUrls.length} Proof${proofUrls.length == 1 ? '' : 's'}' : 'No Proof',
                         style: GoogleFonts.poppins(
                           fontSize: 10.5,
                           fontWeight: FontWeight.bold,
@@ -414,261 +413,30 @@ class AdminResultsProofScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
 
-            // Upload Dropzone or Visual Preview Box
-            if (isUploading)
-              Container(
-                height: 200,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF040A1A),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.cyanNeon.withOpacity(0.5), width: 1.0),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(color: AppColors.cyanNeon),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Uploading & Publishing proof image...',
-                      style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
-                    ),
-                  ],
-                ),
-              )
-            else if (hasProof) ...[
-              // Preview Container
-              GestureDetector(
-                onTap: () {
-                  if (proofUrl.isNotEmpty) {
-                    FullScreenImageViewer.show(
-                      Get.context!,
-                      imageUrl: proofUrl,
-                      title: title,
-                      subtitle: docName,
-                    );
-                  }
-                },
-                child: Container(
-                  height: 200,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF040A1A),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF1B366B), width: 1.0),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        _buildDynamicImage(proofUrl, title, docName),
-                        Positioned(
-                          bottom: 8,
-                          right: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.75),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: AppColors.cyanNeon.withOpacity(0.5), width: 0.8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.zoom_in, size: 12, color: AppColors.cyanNeon),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Tap to Zoom',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 10,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Document Filename Tag
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF071430),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFF183260), width: 1.0),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.description_outlined, size: 16, color: AppColors.goldLight),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        docName.isNotEmpty ? docName : 'Official_Results_Proof.png',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: const Color(0xFFC7D7F0),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Actions: Replace, Delete, Save
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  if (constraints.maxWidth < 460) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: AdminButton(
-                                text: '🔄 Replace Proof',
-                                isSecondary: true,
-                                isSmall: true,
-                                onPressed: () => controller.replaceSegmentProof(keyName),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: AdminButton(
-                                text: '🗑️ Delete Proof',
-                                isSecondary: true,
-                                isSmall: true,
-                                onPressed: () => controller.deleteSegmentProof(keyName),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        AdminButton(
-                          text: '💾 Save Proof Image',
-                          isSmall: true,
-                          width: double.infinity,
-                          onPressed: () => controller.saveSegmentProof(keyName),
-                        ),
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(
-                        child: AdminButton(
-                          text: '🔄 Replace Proof',
-                          isSecondary: true,
-                          isSmall: true,
-                          onPressed: () => controller.replaceSegmentProof(keyName),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: AdminButton(
-                          text: '🗑️ Delete Proof',
-                          isSecondary: true,
-                          isSmall: true,
-                          onPressed: () => controller.deleteSegmentProof(keyName),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: AdminButton(
-                          text: '💾 Save Proof Image',
-                          isSmall: true,
-                          onPressed: () => controller.saveSegmentProof(keyName),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ] else ...[
-              // Empty Upload Dropzone
-              InkWell(
-                onTap: () => controller.uploadSegmentProof(keyName),
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF06122C),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: const Color(0xFF1E3D75),
-                      width: 1.2,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      const Icon(
-                        Icons.cloud_upload_outlined,
-                        size: 38,
-                        color: AppColors.cyanNeon,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Upload Result Proof for $title',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.poppins(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Tap to attach official winning proof (JPG, PNG, WebP up to 10MB)',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10.5,
-                          color: const Color(0xFF8CA3C7),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      AdminButton(
-                        text: '📤 Upload Proof Image',
-                        isSmall: true,
-                        onPressed: () => controller.uploadSegmentProof(keyName),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  AdminButton(
-                    text: '💾 Save Proof Image',
-                    isSmall: true,
-                    onPressed: () => controller.saveSegmentProof(keyName),
-                  ),
-                ],
-              ),
-            ],
+            // Multi-image Proof Gallery (supports 7+ images)
+            AdminSegmentImageGallery(
+              title: title,
+              defaultDocName: 'Official_Results_Proof.png',
+              imageUrls: proofUrls,
+              docNames: docNames,
+              isUploading: isUploading,
+              uploadingLabel: 'Uploading & Publishing proof images...',
+              emptyTitle: 'Upload Result Proof for $title',
+              emptySubtitle: 'Tap to attach multiple winning proof images (7+ supported — JPG, PNG, WebP)',
+              uploadButtonText: '📤 Upload Proof Image',
+              replaceButtonText: '🔄 Replace Proof',
+              deleteButtonText: '🗑️ Delete Proof',
+              saveButtonText: '💾 Save Proof Image',
+              onAddImages: () => controller.addSegmentProofImages(keyName),
+              onReplaceAt: (idx) => controller.replaceSegmentProofAt(keyName, idx),
+              onDeleteAt: (idx) => controller.deleteSegmentProofAt(keyName, idx),
+              onDeleteAll: () => controller.deleteSegmentProof(keyName),
+              onSave: () => controller.saveSegmentProof(keyName),
+            ),
           ],
         ),
       );
     });
-  }
-
-  Widget _buildDynamicImage(String url, String title, String docName) {
-    if (url.trim().isEmpty) return _buildPlaceholderPreview(title, docName);
-    return SafeImageDisplay(
-      imagePath: url,
-      fit: BoxFit.contain,
-      placeholderBuilder: (context) => _buildPlaceholderPreview(title, docName),
-      errorBuilder: (context, error) => _buildPlaceholderPreview(title, docName),
-    );
   }
 
   Widget _buildSegmentFilterChip({
@@ -725,41 +493,4 @@ class AdminResultsProofScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPlaceholderPreview(String title, String docName) {
-    return Container(
-      color: const Color(0xFF07132D),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.verified_outlined,
-            size: 42,
-            color: AppColors.goldLight,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            docName.isNotEmpty ? docName : 'Official Winning Result Document',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              fontSize: 10.5,
-              color: const Color(0xFF8CA3C7),
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
 }

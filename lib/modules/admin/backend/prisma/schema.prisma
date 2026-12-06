@@ -142,17 +142,19 @@ model VipNumber {
 }
 
 model MonthlyFollowImage {
-  id           String      @id @default(uuid())
-  keyName      String      @unique @map("key_name")
-  countryType  CountryCode @map("country_type")
-  segment      String
-  title        String
-  imageUrl     String      @map("image_url")
-  documentName String      @map("document_name")
-  month        String      @default("November 2026")
-  isActive     Boolean     @default(true) @map("is_active")
-  createdAt    DateTime    @default(now()) @map("created_at")
-  updatedAt    DateTime    @updatedAt @map("updated_at")
+  id            String      @id @default(uuid())
+  keyName       String      @unique @map("key_name")
+  countryType   CountryCode @map("country_type")
+  segment       String
+  title         String
+  imageUrl      String      @map("image_url")
+  imageUrls     String[]    @default([]) @map("image_urls")
+  documentName  String      @map("document_name")
+  documentNames String[]    @default([]) @map("document_names")
+  month         String      @default("November 2026")
+  isActive      Boolean     @default(true) @map("is_active")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
 
   @@index([countryType, segment])
   @@map("monthly_follow_images")
@@ -188,7 +190,9 @@ model DrawResult {
   prize          String
   filterCategory String?       @map("filter_category")
   proofUrl       String?       @map("proof_url")
+  proofUrls      String[]      @default([]) @map("proof_urls")
   documentName   String?       @map("document_name")
+  documentNames  String[]      @default([]) @map("document_names")
   caption        String        @default("")
   isLatest       Boolean       @default(true) @map("is_latest")
   status         PublishStatus @default(Published)
@@ -200,18 +204,21 @@ model DrawResult {
 }
 
 model WinningProof {
-  id         String      @id @default(uuid())
-  country    CountryCode
-  segment    String?
-  date       String
-  market     String
-  predicted  String
-  result     String
-  status     String
-  badgeColor String      @default("#00E676") @map("badge_color")
-  proofUrl   String?     @map("proof_url")
-  createdAt  DateTime    @default(now()) @map("created_at")
-  updatedAt  DateTime    @updatedAt @map("updated_at")
+  id            String      @id @default(uuid())
+  country       CountryCode
+  segment       String?
+  date          String
+  market        String
+  predicted     String
+  result        String
+  status        String
+  badgeColor    String      @default("#00E676") @map("badge_color")
+  proofUrl      String?     @map("proof_url")
+  proofUrls     String[]    @default([]) @map("proof_urls")
+  documentName  String?     @map("document_name")
+  documentNames String[]    @default([]) @map("document_names")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
 
   @@index([country])
   @@map("winning_proofs")

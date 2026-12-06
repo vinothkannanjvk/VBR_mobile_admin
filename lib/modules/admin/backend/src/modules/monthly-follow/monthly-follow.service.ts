@@ -41,7 +41,7 @@ export class MonthlyFollowService {
       ...(query.month ? { month: query.month } : {}),
     };
 
-    const [images, numbers] = await Promise.all([
+    const [rawImages, numbers] = await Promise.all([
       this.prisma.monthlyFollowImage.findMany({
         where: whereImages,
         orderBy: { updatedAt: 'desc' },
@@ -51,6 +51,22 @@ export class MonthlyFollowService {
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       }),
     ]);
+
+    const images = rawImages.map((img) => {
+      const urls = (img.imageUrls && img.imageUrls.length > 0)
+        ? img.imageUrls.filter((u) => u && u.trim().length > 0)
+        : (img.imageUrl && img.imageUrl.trim().length > 0 ? [img.imageUrl.trim()] : []);
+      const docs = (img.documentNames && img.documentNames.length > 0)
+        ? img.documentNames
+        : (img.documentName && img.documentName.trim().length > 0 ? [img.documentName] : []);
+      return {
+        ...img,
+        imageUrl: urls[0] ?? img.imageUrl ?? '',
+        imageUrls: urls,
+        documentName: docs[0] ?? img.documentName ?? '',
+        documentNames: docs,
+      };
+    });
 
     const defaultMonth = this.getCurrentMonthYear();
     return {
@@ -70,14 +86,50 @@ export class MonthlyFollowService {
 
   async saveFollowImage(dto: SaveFollowImageDto, adminName = 'Admin', adminId?: string) {
     const defaultMonth = this.getCurrentMonthYear();
+    const rawUrls = (dto.imageUrls && dto.imageUrls.length > 0)
+      ? dto.imageUrls
+      : (dto.imageUrl ? [dto.imageUrl] : []);
+    const urls = rawUrls.map((u) => u.trim()).filter((u) => u.length > 0);
+    const rawDocs = (dto.documentNames && dto.documentNames.length > 0)
+      ? dto.documentNames
+      : (dto.documentName ? [dto.documentName] : []);
+    const docs = urls.map((_, idx) => {
+      const candidate = rawDocs[idx]?.toString().trim();
+      return candidate && candidate.length > 0
+        ? candidate
+        : (dto.documentName?.trim() || `Follow_Number_${idx + 1}.jpg`);
+    });
+
+    if (urls.length === 0) {
+      await this.prisma.monthlyFollowImage.deleteMany({
+        where: {
+          OR: [{ keyName: dto.keyName }, { segment: dto.segment }],
+        },
+      });
+      return {
+        keyName: dto.keyName,
+        countryType: dto.countryType,
+        segment: dto.segment,
+        title: dto.title,
+        imageUrl: '',
+        imageUrls: [],
+        documentName: '',
+        documentNames: [],
+        month: dto.month ?? defaultMonth,
+        isActive: false,
+      };
+    }
+
     const saved = await this.prisma.monthlyFollowImage.upsert({
       where: { keyName: dto.keyName },
       update: {
         countryType: dto.countryType,
         segment: dto.segment,
         title: dto.title,
-        imageUrl: dto.imageUrl,
-        documentName: dto.documentName,
+        imageUrl: urls[0],
+        imageUrls: urls,
+        documentName: docs[0] ?? 'Follow_Number.jpg',
+        documentNames: docs,
         month: dto.month ?? defaultMonth,
         isActive: dto.isActive ?? true,
       },
@@ -86,8 +138,10 @@ export class MonthlyFollowService {
         countryType: dto.countryType,
         segment: dto.segment,
         title: dto.title,
-        imageUrl: dto.imageUrl,
-        documentName: dto.documentName,
+        imageUrl: urls[0],
+        imageUrls: urls,
+        documentName: docs[0] ?? 'Follow_Number.jpg',
+        documentNames: docs,
         month: dto.month ?? defaultMonth,
         isActive: dto.isActive ?? true,
       },
@@ -95,7 +149,7 @@ export class MonthlyFollowService {
 
     await this.prisma.adminActivityLog.create({
       data: {
-        activity: `Saved Weekly/Monthly Follow image (${saved.keyName})`,
+        activity: `Saved Weekly/Monthly Follow images (${saved.keyName}, ${urls.length})`,
         country: saved.countryType,
         byName: adminName,
         byUserId: adminId || null,

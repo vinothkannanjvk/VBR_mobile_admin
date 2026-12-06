@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../../../core/services/session_service.dart';
@@ -22,9 +23,12 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
   final RxString segmentDisplayName = 'Magnum, Da Ma Cai, Sports Toto, MPT'.obs;
 
   final RxString imageUrl = ''.obs;
+  final RxList<String> imageUrls = <String>[].obs;
+  final RxInt currentImageIndex = 0.obs;
   final RxBool hasImage = false.obs;
   final RxBool isLoading = false.obs;
   final RxnString errorMessage = RxnString();
+  Timer? _autoRefreshTimer;
 
   @override
   void onInit() {
@@ -35,17 +39,24 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
     _syncMonthFromPredictionRepo();
     loadMonthlyFollowImage();
     _fetchRemoteFollowData();
+    if (!Get.testMode && repository.provider.apiService != null) {
+      _autoRefreshTimer = Timer.periodic(
+        const Duration(seconds: 8),
+        (_) => refreshMonthlyFollow(silent: true),
+      );
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      refreshMonthlyFollow();
+      refreshMonthlyFollow(silent: true);
     }
   }
 
   @override
   void onClose() {
+    _autoRefreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.onClose();
   }
@@ -63,14 +74,16 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
     }
   }
 
-  Future<void> refreshMonthlyFollow() async {
-    await _fetchRemoteFollowData(force: true);
+  Future<void> refreshMonthlyFollow({bool silent = false}) async {
+    await _fetchRemoteFollowData(force: true, silent: silent);
   }
 
-  Future<void> _fetchRemoteFollowData({bool force = false}) async {
+  Future<void> _fetchRemoteFollowData({bool force = false, bool silent = false}) async {
     if (isLoading.value && !force) return;
-    isLoading.value = true;
-    errorMessage.value = null;
+    if (!silent) {
+      isLoading.value = true;
+      errorMessage.value = null;
+    }
     try {
       final data = await repository.fetchMonthlyFollowData(
         segment: selectedSegment.value,
@@ -92,9 +105,13 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
       }
       _syncMonthFromPredictionRepoIfEmpty();
     } catch (_) {
-      errorMessage.value = 'Unable to load Monthly Follow image. Please try again.';
+      if (!silent) {
+        errorMessage.value = 'Unable to load Monthly Follow image. Please try again.';
+      }
     } finally {
-      isLoading.value = false;
+      if (!silent) {
+        isLoading.value = false;
+      }
     }
   }
 
@@ -178,7 +195,7 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
     }
   }
 
-  /// Dynamically loads the image uploaded through the admin panel based on the selected segment.
+  /// Dynamically loads images uploaded through the admin panel based on the selected country & segment.
   void loadMonthlyFollowImage() {
     final seg = selectedSegment.value;
     final country = selectedCountry.value;
@@ -186,49 +203,78 @@ class MonthlyFollowController extends GetxController with WidgetsBindingObserver
     final possibleKeys = <String>[
       '${country}_$seg',
       seg,
-      'Malaysia_$seg',
+      if (country.toLowerCase() == 'malaysia') 'Malaysia_$seg',
       if (country.toLowerCase() == 'singapore') ...['Singapore', 'singapore_pools', 'Singapore_singapore_pools'],
       if (country.toLowerCase() == 'india') 'India',
     ];
 
-    // 1. Check AdminController if active
+    // 1. Check ResultsRepository if it holds real uploaded/synced images
+    for (final k in possibleKeys) {
+      final repoImgs = repository.getMonthlyFollowImages(k);
+      if (repoImgs.isNotEmpty &&
+          !repoImgs.every((u) => u == 'assets/images/monthly_follow_daily_draw.jpg')) {
+        imageUrls.assignAll(repoImgs);
+        imageUrl.value = repoImgs.first;
+        hasImage.value = true;
+        if (currentImageIndex.value >= repoImgs.length) {
+          currentImageIndex.value = 0;
+        }
+        return;
+      }
+    }
+
+    // 2. Check AdminController if active
     if (Get.isRegistered<AdminController>()) {
       final admin = Get.find<AdminController>();
       for (final k in possibleKeys) {
-        final img = admin.getMonthlyFollowImageFor(k);
-        if (img != null && img.isNotEmpty) {
-          imageUrl.value = img;
+        final imgs = admin.getFollowImageUrlsFor(k);
+        if (imgs.isNotEmpty) {
+          imageUrls.assignAll(imgs);
+          imageUrl.value = imgs.first;
           hasImage.value = true;
+          if (currentImageIndex.value >= imgs.length) {
+            currentImageIndex.value = 0;
+          }
           return;
         }
       }
     }
 
-    // 2. Check ResultsRepository
+    // 3. Check ResultsRepository for any remaining fallback entries
     for (final k in possibleKeys) {
-      final img = repository.getMonthlyFollowImage(k);
-      if (img != null && img.isNotEmpty) {
-        imageUrl.value = img;
+      final imgs = repository.getMonthlyFollowImages(k);
+      if (imgs.isNotEmpty) {
+        imageUrls.assignAll(imgs);
+        imageUrl.value = imgs.first;
         hasImage.value = true;
+        if (currentImageIndex.value >= imgs.length) {
+          currentImageIndex.value = 0;
+        }
         return;
       }
     }
 
-    // 3. If Daily Draw has an image, Malaysia and Singapore segments can share it
-    if (country.toLowerCase() != 'india') {
+    // 3. Offline placeholder fallback only when remote API is inactive & local default asset exists
+    if (country.toLowerCase() != 'india' && repository.provider.apiService == null) {
       final dailyDrawImg = (Get.isRegistered<AdminController>())
           ? Get.find<AdminController>().getMonthlyFollowImageFor('daily_draw')
           : repository.getMonthlyFollowImage('daily_draw');
-      if (dailyDrawImg != null && dailyDrawImg.isNotEmpty) {
+      if (dailyDrawImg != null &&
+          dailyDrawImg.isNotEmpty &&
+          dailyDrawImg.startsWith('assets/images/')) {
+        imageUrls.assignAll([dailyDrawImg]);
         imageUrl.value = dailyDrawImg;
         hasImage.value = true;
+        currentImageIndex.value = 0;
         return;
       }
     }
 
     // If no image has been uploaded for this segment/country, show clean empty state
+    imageUrls.clear();
     imageUrl.value = '';
     hasImage.value = false;
+    currentImageIndex.value = 0;
   }
 
   void _stepMonth(int delta) {

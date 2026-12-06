@@ -45,9 +45,27 @@ class ResultsProvider {
     final list = ApiService.unwrapList(res.body);
     return list.map((e) {
       final m = Map<String, dynamic>.from(e as Map);
-      final rawProof = (m['proofUrl'] ?? m['proof_url'])?.toString();
-      if (rawProof != null && rawProof.isNotEmpty) {
-        m['proofUrl'] = ApiConstants.resolveImageUrl(rawProof);
+      final rawUrls = m['proofUrls'] ?? m['proof_urls'];
+      final List<String> resolvedUrls = [];
+      if (rawUrls is List) {
+        for (final item in rawUrls) {
+          final s = item?.toString().trim() ?? '';
+          if (s.isNotEmpty) {
+            final resolved = ApiConstants.resolveImageUrl(s);
+            if (resolved.isNotEmpty) resolvedUrls.add(resolved);
+          }
+        }
+      }
+      final rawProof = (m['proofUrl'] ?? m['proof_url'])?.toString().trim();
+      if (resolvedUrls.isEmpty && rawProof != null && rawProof.isNotEmpty) {
+        final resolved = ApiConstants.resolveImageUrl(rawProof);
+        if (resolved.isNotEmpty) resolvedUrls.add(resolved);
+      }
+      m['proofUrls'] = resolvedUrls;
+      m['proofUrl'] = resolvedUrls.isNotEmpty ? resolvedUrls.first : '';
+      final rawDocs = m['documentNames'] ?? m['document_names'];
+      if (rawDocs is List) {
+        m['documentNames'] = rawDocs.map((d) => d.toString()).toList();
       }
       if (m['badgeColor'] is int) {
         m['badgeColor'] = Color(m['badgeColor'] as int);

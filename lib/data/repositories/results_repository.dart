@@ -7,6 +7,7 @@ class ResultsRepository {
   final ResultsProvider provider;
   final List<Map<String, dynamic>> _winningProofs = [];
   final Map<String, String> _monthlyFollowImages = {};
+  final Map<String, List<String>> _monthlyFollowImageLists = {};
   final List<ResultModel> _cachedResults = [];
 
   ResultsRepository({required this.provider});
@@ -28,18 +29,41 @@ class ResultsRepository {
   List<MonthlyFollowModel> getMonthlyFollowNumbers() => const [];
 
   String? getMonthlyFollowImage(String segmentKey) {
+    final list = getMonthlyFollowImages(segmentKey);
+    if (list.isNotEmpty) return list.first;
     return _monthlyFollowImages[segmentKey] ??
         _monthlyFollowImages['Malaysia_$segmentKey'];
   }
 
+  List<String> getMonthlyFollowImages(String segmentKey) {
+    final direct = _monthlyFollowImageLists[segmentKey];
+    if (direct != null && direct.isNotEmpty) return List<String>.unmodifiable(direct);
+    final prefixed = _monthlyFollowImageLists['Malaysia_$segmentKey'];
+    if (prefixed != null && prefixed.isNotEmpty) return List<String>.unmodifiable(prefixed);
+    final single = _monthlyFollowImages[segmentKey] ?? _monthlyFollowImages['Malaysia_$segmentKey'];
+    if (single != null && single.trim().isNotEmpty) return [single.trim()];
+    return const [];
+  }
+
   void setMonthlyFollowImage(String segmentKey, String imagePath) {
-    _monthlyFollowImages[segmentKey] = imagePath;
+    final trimmed = imagePath.trim();
+    setMonthlyFollowImages(
+      segmentKey,
+      trimmed.isNotEmpty ? [trimmed] : const [],
+    );
+  }
+
+  void setMonthlyFollowImages(String segmentKey, List<String> imagePaths) {
+    final cleaned = imagePaths.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    _monthlyFollowImageLists[segmentKey] = cleaned;
+    _monthlyFollowImages[segmentKey] = cleaned.isNotEmpty ? cleaned.first : '';
     if (!segmentKey.startsWith('Malaysia_') &&
         segmentKey != 'Singapore' &&
         segmentKey != 'India' &&
         segmentKey != 'singapore_pools' &&
         segmentKey != 'kerala_dear') {
-      _monthlyFollowImages['Malaysia_$segmentKey'] = imagePath;
+      _monthlyFollowImageLists['Malaysia_$segmentKey'] = cleaned;
+      _monthlyFollowImages['Malaysia_$segmentKey'] = cleaned.isNotEmpty ? cleaned.first : '';
     }
   }
 
@@ -87,39 +111,90 @@ class ResultsRepository {
   Future<Map<String, dynamic>?> fetchMonthlyFollowData({String? segment, String? country}) async {
     if (provider.apiService == null) return null;
     final data = await provider.fetchMonthlyFollow(segment: segment, country: country);
-    if (data != null && data['images'] is Map) {
-      if (segment != null && segment.isNotEmpty) {
-        _monthlyFollowImages.remove(segment);
-        _monthlyFollowImages.remove('Malaysia_$segment');
+    if (data == null) return null;
+
+    if (segment != null && segment.isNotEmpty) {
+      setMonthlyFollowImages(segment, const []);
+      setMonthlyFollowImages('Malaysia_$segment', const []);
+    }
+    if (country != null && country.isNotEmpty) {
+      setMonthlyFollowImages(country, const []);
+    }
+
+    bool populatedFromItems = false;
+    if (data['imageItems'] is List) {
+      for (final item in (data['imageItems'] as List)) {
+        if (item is Map) {
+          final keyName = item['keyName']?.toString() ?? '';
+          final seg = item['segment']?.toString() ?? '';
+          final rawList = item['imageUrls'] is List ? item['imageUrls'] as List : const [];
+          final urls = rawList
+              .map((u) => ApiConstants.resolveImageUrl(u?.toString()))
+              .where((u) => u.isNotEmpty)
+              .toList();
+          if (urls.isEmpty) {
+            final single = ApiConstants.resolveImageUrl(item['imageUrl']?.toString());
+            if (single.isNotEmpty) urls.add(single);
+          }
+          if (keyName.isNotEmpty) {
+            setMonthlyFollowImages(keyName, urls);
+            populatedFromItems = true;
+          }
+          if (seg.isNotEmpty) {
+            setMonthlyFollowImages(seg, urls);
+            populatedFromItems = true;
+          }
+        }
       }
-      final imgs = data['images'] as Map;
-      imgs.forEach((k, v) {
-        if (v != null) {
-          final raw = v.toString();
-          setMonthlyFollowImage(
-            k.toString(),
-            raw.isNotEmpty ? ApiConstants.resolveImageUrl(raw) : '',
-          );
+    }
+
+    if (!populatedFromItems && data['imageLists'] is Map) {
+      (data['imageLists'] as Map).forEach((k, v) {
+        if (v is List) {
+          final urls = v
+              .map((u) => ApiConstants.resolveImageUrl(u?.toString()))
+              .where((u) => u.isNotEmpty)
+              .toList();
+          setMonthlyFollowImages(k.toString(), urls);
+          populatedFromItems = true;
         }
       });
-    } else if (data != null && data['images'] is List) {
-      if (segment != null && segment.isNotEmpty) {
-        _monthlyFollowImages.remove(segment);
-        _monthlyFollowImages.remove('Malaysia_$segment');
-      }
-      for (final item in (data['images'] as List)) {
-        if (item is Map) {
-          final keyName = item['keyName']?.toString();
-          final seg = item['segment']?.toString();
-          final rawUrl = item['imageUrl']?.toString();
-          final url = (rawUrl != null && rawUrl.isNotEmpty)
-              ? ApiConstants.resolveImageUrl(rawUrl)
-              : '';
-          if (keyName != null && keyName.isNotEmpty) {
-            setMonthlyFollowImage(keyName, url);
+    }
+
+    if (!populatedFromItems) {
+      if (data['images'] is Map) {
+        (data['images'] as Map).forEach((k, v) {
+          if (v != null) {
+            final raw = v.toString();
+            setMonthlyFollowImage(
+              k.toString(),
+              raw.isNotEmpty ? ApiConstants.resolveImageUrl(raw) : '',
+            );
           }
-          if (seg != null && seg.isNotEmpty) {
-            setMonthlyFollowImage(seg, url);
+        });
+      } else if (data['images'] is List) {
+        for (final item in (data['images'] as List)) {
+          if (item is Map) {
+            final keyName = item['keyName']?.toString();
+            final seg = item['segment']?.toString();
+            final rawList = item['imageUrls'] is List ? item['imageUrls'] as List : const [];
+            final urls = rawList
+                .map((u) => ApiConstants.resolveImageUrl(u?.toString()))
+                .where((u) => u.isNotEmpty)
+                .toList();
+            if (urls.isEmpty) {
+              final rawUrl = item['imageUrl']?.toString();
+              final url = (rawUrl != null && rawUrl.isNotEmpty)
+                  ? ApiConstants.resolveImageUrl(rawUrl)
+                  : '';
+              if (url.isNotEmpty) urls.add(url);
+            }
+            if (keyName != null && keyName.isNotEmpty) {
+              setMonthlyFollowImages(keyName, urls);
+            }
+            if (seg != null && seg.isNotEmpty) {
+              setMonthlyFollowImages(seg, urls);
+            }
           }
         }
       }

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CountryCode, PublishStatus } from '@prisma/client';
-import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 
 export class ResultsQueryDto extends PaginationQueryDto {
@@ -93,10 +93,22 @@ export class SaveResultDto {
   @IsString()
   proofUrl?: string;
 
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  proofUrls?: string[];
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   documentName?: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  documentNames?: string[];
 
   @ApiPropertyOptional({ default: '' })
   @IsOptional()
@@ -153,4 +165,21 @@ export class CreateProofDto {
   @IsOptional()
   @IsString()
   proofUrl?: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  proofUrls?: string[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  documentName?: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  documentNames?: string[];
 }

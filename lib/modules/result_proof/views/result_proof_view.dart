@@ -233,7 +233,15 @@ class ResultProofView extends GetView<ResultProofController> {
 
   Widget _buildProofCard(BuildContext context, Map<String, dynamic> proof) {
     final proofUrl = (proof['proofUrl'] ?? proof['proof_url'] ?? '').toString();
+    final rawUrls = proof['proofUrls'] ?? proof['proof_urls'];
+    final List<String> proofUrls = rawUrls is List
+        ? rawUrls.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+        : (proofUrl.trim().isNotEmpty ? [proofUrl.trim()] : const <String>[]);
     final docName = (proof['documentName'] ?? proof['document_name'] ?? '').toString();
+    final rawDocs = proof['documentNames'] ?? proof['document_names'];
+    final List<String> docNames = rawDocs is List
+        ? rawDocs.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+        : (docName.trim().isNotEmpty ? [docName.trim()] : const <String>[]);
     final market = (proof['market'] ?? 'Draw Result').toString();
     final status = (proof['status'] ?? 'VERIFIED HIT').toString();
     final date = (proof['date'] ?? '').toString();
@@ -360,63 +368,14 @@ class ResultProofView extends GetView<ResultProofController> {
             style: GoogleFonts.poppins(fontSize: 10, color: const Color(0xFF6B82A8)),
           ),
 
-          // Image Display (If uploaded)
-          if (proofUrl.isNotEmpty) ...[
+          // Images Display (Supports multiple swipeable proof images)
+          if (proofUrls.isNotEmpty) ...[
             const SizedBox(height: 12),
-            GestureDetector(
-              onTap: () {
-                FullScreenImageViewer.show(
-                  context,
-                  imageUrl: proofUrl,
-                  title: market,
-                  subtitle: docName.isNotEmpty ? docName : 'Official Winning Result Document',
-                );
-              },
-              child: Container(
-                height: 190,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF040A1A),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF1B366B), width: 1.0),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      _buildDynamicImage(proofUrl, market),
-                      Positioned(
-                        bottom: 8,
-                        right: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.75),
-                            borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: AppColors.cyanNeon.withOpacity(0.6), width: 0.8),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.zoom_in, size: 12, color: AppColors.cyanNeon),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Tap to Zoom',
-                                style: GoogleFonts.poppins(
-                                  fontSize: 10,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            _ProofCardGallery(
+              proofUrls: proofUrls,
+              docNames: docNames,
+              market: market,
+              buildDynamicImage: _buildDynamicImage,
             ),
           ],
         ],
@@ -450,6 +409,171 @@ class ResultProofView extends GetView<ResultProofController> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ProofCardGallery extends StatefulWidget {
+  final List<String> proofUrls;
+  final List<String> docNames;
+  final String market;
+  final Widget Function(String path, String label) buildDynamicImage;
+
+  const _ProofCardGallery({
+    required this.proofUrls,
+    required this.docNames,
+    required this.market,
+    required this.buildDynamicImage,
+  });
+
+  @override
+  State<_ProofCardGallery> createState() => _ProofCardGalleryState();
+}
+
+class _ProofCardGalleryState extends State<_ProofCardGallery> {
+  late final PageController _pageController;
+  int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ProofCardGallery oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_currentIndex >= widget.proofUrls.length && widget.proofUrls.isNotEmpty) {
+      _currentIndex = 0;
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasMultiple = widget.proofUrls.length > 1;
+    final activeIdx = _currentIndex.clamp(0, widget.proofUrls.length - 1);
+    final activeDocName = activeIdx < widget.docNames.length && widget.docNames[activeIdx].isNotEmpty
+        ? widget.docNames[activeIdx]
+        : 'Official Winning Result Document';
+
+    return Column(
+      children: [
+        GestureDetector(
+          onTap: () {
+            FullScreenImageViewer.show(
+              context,
+              imageUrl: widget.proofUrls[activeIdx],
+              imageUrls: widget.proofUrls,
+              initialIndex: activeIdx,
+              title: widget.market,
+              subtitle: activeDocName,
+            );
+          },
+          child: Container(
+            height: 205,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xFF040A1A),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFF1B366B), width: 1.0),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  PageView.builder(
+                    controller: _pageController,
+                    itemCount: widget.proofUrls.length,
+                    onPageChanged: (index) {
+                      setState(() => _currentIndex = index);
+                    },
+                    itemBuilder: (context, index) {
+                      return widget.buildDynamicImage(widget.proofUrls[index], widget.market);
+                    },
+                  ),
+                  if (hasMultiple)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.75),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.goldLight.withOpacity(0.6), width: 0.8),
+                        ),
+                        child: Text(
+                          '${activeIdx + 1} / ${widget.proofUrls.length}',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10,
+                            color: AppColors.goldLight,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    bottom: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.75),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: AppColors.cyanNeon.withOpacity(0.6), width: 0.8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.zoom_in, size: 12, color: AppColors.cyanNeon),
+                          const SizedBox(width: 4),
+                          Text(
+                            hasMultiple ? 'Swipe • Tap to Zoom' : 'Tap to Zoom',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (hasMultiple) ...[
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(widget.proofUrls.length, (i) {
+              final active = i == activeIdx;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: active ? 16 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: active ? AppColors.cyanNeon : const Color(0xFF284273),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              );
+            }),
+          ),
+        ],
+      ],
     );
   }
 }

@@ -360,7 +360,9 @@ class AdminResultProofItem {
   final String secondPrize;
   final String thirdPrize;
   final String? proofUrl;
+  final List<String> proofUrls;
   final String? documentName;
+  final List<String> documentNames;
   final String caption;
   final String status; // 'Published' or 'Draft'
   final String type; // '4D' or '3D'
@@ -376,11 +378,23 @@ class AdminResultProofItem {
     required this.secondPrize,
     required this.thirdPrize,
     this.proofUrl,
+    this.proofUrls = const [],
     this.documentName,
+    this.documentNames = const [],
     required this.caption,
     required this.status,
     this.type = '4D',
   });
+
+  List<String> get effectiveProofUrls {
+    if (proofUrls.isNotEmpty) {
+      return proofUrls.where((e) => e.trim().isNotEmpty).toList();
+    }
+    if (proofUrl != null && proofUrl!.trim().isNotEmpty) {
+      return [proofUrl!.trim()];
+    }
+    return const [];
+  }
 
   AdminResultProofItem copyWith({
     String? id,
@@ -393,7 +407,9 @@ class AdminResultProofItem {
     String? secondPrize,
     String? thirdPrize,
     String? proofUrl,
+    List<String>? proofUrls,
     String? documentName,
+    List<String>? documentNames,
     String? caption,
     String? status,
     String? type,
@@ -409,7 +425,9 @@ class AdminResultProofItem {
       secondPrize: secondPrize ?? this.secondPrize,
       thirdPrize: thirdPrize ?? this.thirdPrize,
       proofUrl: proofUrl ?? this.proofUrl,
+      proofUrls: proofUrls ?? this.proofUrls,
       documentName: documentName ?? this.documentName,
+      documentNames: documentNames ?? this.documentNames,
       caption: caption ?? this.caption,
       status: status ?? this.status,
       type: type ?? this.type,
@@ -425,6 +443,18 @@ class AdminResultProofItem {
       type = CountryType.india;
     }
 
+    final singleProof = (json['proof_url'] ?? json['proofUrl'])?.toString();
+    final rawUrls = json['proof_urls'] ?? json['proofUrls'];
+    final List<String> parsedUrls = rawUrls is List
+        ? rawUrls.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+        : (singleProof != null && singleProof.trim().isNotEmpty ? [singleProof.trim()] : const []);
+
+    final singleDoc = (json['document_name'] ?? json['documentName'])?.toString();
+    final rawDocs = json['document_names'] ?? json['documentNames'];
+    final List<String> parsedDocs = rawDocs is List
+        ? rawDocs.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList()
+        : (singleDoc != null && singleDoc.trim().isNotEmpty ? [singleDoc.trim()] : const []);
+
     return AdminResultProofItem(
       id: json['id']?.toString() ?? '',
       country: json['country']?.toString() ?? 'Malaysia',
@@ -435,8 +465,10 @@ class AdminResultProofItem {
       firstPrize: (json['first_prize'] ?? json['firstPrize'])?.toString() ?? '',
       secondPrize: (json['second_prize'] ?? json['secondPrize'])?.toString() ?? '',
       thirdPrize: (json['third_prize'] ?? json['thirdPrize'])?.toString() ?? '',
-      proofUrl: (json['proof_url'] ?? json['proofUrl'])?.toString(),
-      documentName: (json['document_name'] ?? json['documentName'])?.toString(),
+      proofUrl: parsedUrls.isNotEmpty ? parsedUrls.first : singleProof,
+      proofUrls: parsedUrls,
+      documentName: parsedDocs.isNotEmpty ? parsedDocs.first : singleDoc,
+      documentNames: parsedDocs,
       caption: json['caption']?.toString() ?? '',
       status: json['status']?.toString() ?? 'Published',
       type: json['type']?.toString() ?? '4D',
@@ -453,7 +485,9 @@ class AdminResultProofItem {
         'second_prize': secondPrize,
         'third_prize': thirdPrize,
         'proof_url': proofUrl,
+        'proof_urls': proofUrls,
         'document_name': documentName,
+        'document_names': documentNames,
         'caption': caption,
         'status': status,
         'type': type,

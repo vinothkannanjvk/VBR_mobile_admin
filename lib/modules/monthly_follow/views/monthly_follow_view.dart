@@ -37,6 +37,9 @@ class MonthlyFollowView extends GetView<MonthlyFollowController> {
             final countryType = _getCountryType(controller.selectedCountry.value);
             final hasImage = controller.hasImage.value;
             final imagePath = controller.imageUrl.value;
+            final images = controller.imageUrls.isNotEmpty
+                ? controller.imageUrls.toList()
+                : (hasImage && imagePath.isNotEmpty ? [imagePath] : const <String>[]);
 
             return SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -170,10 +173,10 @@ class MonthlyFollowView extends GetView<MonthlyFollowController> {
 
                 const SizedBox(height: 16),
 
-                // 2. Dynamic Monthly Follow Image Uploaded Through Admin Panel
-                if (controller.isLoading.value && (!hasImage || imagePath.isEmpty)) ...[
+                // 2. Dynamic Monthly Follow Images Uploaded Through Admin Panel
+                if (controller.isLoading.value && images.isEmpty) ...[
                   const AppLoadingIndicator(message: 'Loading Monthly Follow image...'),
-                ] else if (controller.errorMessage.value != null && (!hasImage || imagePath.isEmpty)) ...[
+                ] else if (controller.errorMessage.value != null && images.isEmpty) ...[
                   AppStateCard(
                     icon: Icons.cloud_off_rounded,
                     iconColor: const Color(0xFFE57373),
@@ -181,76 +184,11 @@ class MonthlyFollowView extends GetView<MonthlyFollowController> {
                     subtitle: controller.errorMessage.value!,
                     onRetry: controller.refreshMonthlyFollow,
                   ),
-                ] else if (hasImage && imagePath.isNotEmpty) ...[
-                  GestureDetector(
-                    onTap: () {
-                      FullScreenImageViewer.show(
-                        context,
-                        imageUrl: imagePath,
-                        title: 'Monthly Follow Number',
-                        subtitle: controller.segmentDisplayName.value,
-                      );
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      constraints: const BoxConstraints(minHeight: 350, maxHeight: 600),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF060F24),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: AppColors.goldBorder,
-                          width: 1.6,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.goldPrimary.withOpacity(0.25),
-                            blurRadius: 16,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            InteractiveViewer(
-                              panEnabled: true,
-                              minScale: 0.8,
-                              maxScale: 3.5,
-                              child: _buildDynamicImage(imagePath),
-                            ),
-                            Positioned(
-                              top: 10,
-                              right: 10,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.75),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: AppColors.goldLight.withOpacity(0.6), width: 1.0),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.zoom_in, size: 14, color: AppColors.goldLight),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Full Screen Zoom',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                ] else if (images.isNotEmpty) ...[
+                  _MonthlyFollowGallery(
+                    images: images,
+                    segmentName: controller.segmentDisplayName.value,
+                    buildDynamicImage: _buildDynamicImage,
                   ),
                 ] else ...[
                   // Placeholder state when no image has been uploaded
@@ -342,6 +280,188 @@ class MonthlyFollowView extends GetView<MonthlyFollowController> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MonthlyFollowGallery extends StatefulWidget {
+  final List<String> images;
+  final String segmentName;
+  final Widget Function(String path) buildDynamicImage;
+
+  const _MonthlyFollowGallery({
+    required this.images,
+    required this.segmentName,
+    required this.buildDynamicImage,
+  });
+
+  @override
+  State<_MonthlyFollowGallery> createState() => _MonthlyFollowGalleryState();
+}
+
+class _MonthlyFollowGalleryState extends State<_MonthlyFollowGallery> {
+  late final PageController _pageController;
+  int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MonthlyFollowGallery oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_currentIndex >= widget.images.length && widget.images.isNotEmpty) {
+      _currentIndex = 0;
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasMultiple = widget.images.length > 1;
+    final activeIdx = _currentIndex.clamp(0, widget.images.length - 1);
+
+    return Column(
+      children: [
+        GestureDetector(
+          onTap: () {
+            FullScreenImageViewer.show(
+              context,
+              imageUrl: widget.images[activeIdx],
+              imageUrls: widget.images,
+              initialIndex: activeIdx,
+              title: 'Monthly Follow Number',
+              subtitle: widget.segmentName,
+            );
+          },
+          child: Container(
+            width: double.infinity,
+            height: 400,
+            decoration: BoxDecoration(
+              color: const Color(0xFF060F24),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AppColors.goldBorder,
+                width: 1.6,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.goldPrimary.withOpacity(0.25),
+                  blurRadius: 16,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  PageView.builder(
+                    controller: _pageController,
+                    itemCount: widget.images.length,
+                    onPageChanged: (index) {
+                      setState(() => _currentIndex = index);
+                    },
+                    itemBuilder: (context, index) {
+                      return InteractiveViewer(
+                        panEnabled: !hasMultiple,
+                        minScale: 0.8,
+                        maxScale: 3.5,
+                        child: widget.buildDynamicImage(widget.images[index]),
+                      );
+                    },
+                  ),
+                  if (hasMultiple)
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.75),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.cyanNeon.withOpacity(0.6), width: 1.0),
+                        ),
+                        child: Text(
+                          '${activeIdx + 1} / ${widget.images.length}',
+                          style: GoogleFonts.poppins(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.cyanNeon,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.75),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.goldLight.withOpacity(0.6), width: 1.0),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.zoom_in, size: 14, color: AppColors.goldLight),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Full Screen Zoom',
+                            style: GoogleFonts.poppins(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (hasMultiple) ...[
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ...List.generate(widget.images.length, (i) {
+                final active = i == activeIdx;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: active ? 18 : 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: active ? AppColors.goldLight : const Color(0xFF2B4B85),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                );
+              }),
+              const SizedBox(width: 10),
+              Text(
+                'Swipe images',
+                style: GoogleFonts.poppins(fontSize: 10.5, color: const Color(0xFF8CA3C7)),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

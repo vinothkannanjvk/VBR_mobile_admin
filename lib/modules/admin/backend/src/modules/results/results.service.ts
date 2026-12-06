@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CountryCode, DrawResult, Prisma, PublishStatus } from '@prisma/client';
+import { CountryCode, DrawResult, Prisma, PublishStatus, WinningProof } from '@prisma/client';
 import { buildPaginationMeta } from '../../common/dto/pagination-query.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateProofDto, ResultsQueryDto, SaveResultDto } from './dto/results.dto';
@@ -17,15 +17,78 @@ export class ResultsService {
     return undefined;
   }
 
+  private resolveUrls(urls?: string[] | null, singleUrl?: string | null): string[] {
+    if (urls && urls.length > 0) {
+      return urls.map((u) => u.trim()).filter((u) => u.length > 0);
+    }
+    if (singleUrl && singleUrl.trim().length > 0) {
+      return [singleUrl.trim()];
+    }
+    return [];
+  }
+
+  private resolveDocNames(
+    names?: string[] | null,
+    singleName?: string | null,
+    count = 0,
+  ): string[] {
+    if (names && names.length > 0) {
+      return names.map((n) => n.trim()).filter((n) => n.length > 0);
+    }
+    if (singleName && singleName.trim().length > 0) {
+      return [singleName.trim()];
+    }
+    if (count > 0) {
+      return Array.from({ length: count }, (_, idx) => `Proof_${idx + 1}.png`);
+    }
+    return [];
+  }
+
   private serializeResult(item: DrawResult) {
+    const proofUrls = this.resolveUrls(item.proofUrls, item.proofUrl);
+    const documentNames = this.resolveDocNames(
+      item.documentNames,
+      item.documentName,
+      proofUrls.length,
+    );
+    const firstProof = proofUrls[0] ?? item.proofUrl ?? null;
+    const firstDoc = documentNames[0] ?? item.documentName ?? null;
     return {
       ...item,
+      proofUrl: firstProof,
+      proofUrls,
+      documentName: firstDoc,
+      documentNames,
       draw_date: item.drawDate,
       first_prize: item.firstPrize,
       second_prize: item.secondPrize,
       third_prize: item.thirdPrize,
-      proof_url: item.proofUrl,
-      document_name: item.documentName,
+      proof_url: firstProof,
+      proof_urls: proofUrls,
+      document_name: firstDoc,
+      document_names: documentNames,
+    };
+  }
+
+  private serializeProof(item: WinningProof) {
+    const proofUrls = this.resolveUrls(item.proofUrls, item.proofUrl);
+    const documentNames = this.resolveDocNames(
+      item.documentNames,
+      item.documentName,
+      proofUrls.length,
+    );
+    const firstProof = proofUrls[0] ?? item.proofUrl ?? null;
+    const firstDoc = documentNames[0] ?? item.documentName ?? null;
+    return {
+      ...item,
+      proofUrl: firstProof,
+      proofUrls,
+      documentName: firstDoc,
+      documentNames,
+      proof_url: firstProof,
+      proof_urls: proofUrls,
+      document_name: firstDoc,
+      document_names: documentNames,
     };
   }
 
@@ -82,7 +145,35 @@ export class ResultsService {
 
   async saveResult(dto: SaveResultDto, adminName = 'Admin', adminId?: string) {
     const type = dto.type ?? '4D';
-    const data = {
+    const hasExplicitProofs = dto.proofUrls !== undefined || dto.proofUrl !== undefined;
+    const resolvedUrls = this.resolveUrls(dto.proofUrls, dto.proofUrl);
+    const resolvedDocs = this.resolveDocNames(
+      dto.documentNames,
+      dto.documentName,
+      resolvedUrls.length,
+    );
+
+    const data: {
+      country: string;
+      countryType: CountryCode;
+      provider: string;
+      segment: string;
+      type: string;
+      drawDate: string;
+      firstPrize: string;
+      secondPrize: string;
+      thirdPrize: string;
+      title: string;
+      prize: string;
+      filterCategory: string;
+      proofUrl?: string | null;
+      proofUrls?: string[];
+      documentName?: string | null;
+      documentNames?: string[];
+      caption: string;
+      isLatest: boolean;
+      status: PublishStatus;
+    } = {
       country: dto.country,
       countryType: dto.countryType,
       provider: dto.provider,
@@ -95,12 +186,17 @@ export class ResultsService {
       title: dto.title || `${dto.country} ${type}`,
       prize: dto.prize || `1st: ${dto.firstPrize}`,
       filterCategory: dto.filterCategory || dto.country,
-      proofUrl: dto.proofUrl ?? null,
-      documentName: dto.documentName ?? null,
       caption: dto.caption ?? '',
       isLatest: dto.isLatest ?? true,
       status: dto.status ?? PublishStatus.Published,
     };
+
+    if (hasExplicitProofs) {
+      data.proofUrl = resolvedUrls[0] ?? null;
+      data.proofUrls = resolvedUrls;
+      data.documentName = resolvedDocs[0] ?? null;
+      data.documentNames = resolvedDocs;
+    }
 
     let saved: DrawResult;
     if (this.isUuid(dto.id)) {
@@ -121,11 +217,14 @@ export class ResultsService {
         : await this.prisma.drawResult.create({ data });
     }
 
-    if (
-      saved.status === PublishStatus.Published &&
-      saved.proofUrl &&
-      saved.proofUrl.trim().length > 0
-    ) {
+    const savedUrls = this.resolveUrls(saved.proofUrls, saved.proofUrl);
+    const savedDocs = this.resolveDocNames(
+      saved.documentNames,
+      saved.documentName,
+      savedUrls.length,
+    );
+
+    if (saved.status === PublishStatus.Published && savedUrls.length > 0) {
       const existingProof = await this.prisma.winningProof.findFirst({
         where: { segment: saved.segment },
       });
@@ -138,7 +237,10 @@ export class ResultsService {
         result: saved.prize || `1st: ${saved.firstPrize}`,
         status: 'MATCHED',
         badgeColor: '#00E676',
-        proofUrl: saved.proofUrl,
+        proofUrl: savedUrls[0],
+        proofUrls: savedUrls,
+        documentName: savedDocs[0] ?? null,
+        documentNames: savedDocs,
       };
       if (existingProof) {
         await this.prisma.winningProof.update({
@@ -148,6 +250,10 @@ export class ResultsService {
       } else {
         await this.prisma.winningProof.create({ data: proofData });
       }
+    } else if (hasExplicitProofs && savedUrls.length === 0) {
+      await this.prisma.winningProof.deleteMany({
+        where: { segment: saved.segment },
+      });
     }
 
     await this.prisma.adminActivityLog.create({
@@ -193,7 +299,7 @@ export class ResultsService {
         : {}),
     };
 
-    const [items, total] = await Promise.all([
+    const [rows, total] = await Promise.all([
       this.prisma.winningProof.findMany({
         where,
         orderBy: { createdAt: 'desc' },
@@ -203,10 +309,19 @@ export class ResultsService {
       this.prisma.winningProof.count({ where }),
     ]);
 
-    return { items, meta: buildPaginationMeta(total, page, limit) };
+    return {
+      items: rows.map((row) => this.serializeProof(row)),
+      meta: buildPaginationMeta(total, page, limit),
+    };
   }
 
   async createProof(dto: CreateProofDto, adminName = 'Admin', adminId?: string) {
+    const resolvedUrls = this.resolveUrls(dto.proofUrls, dto.proofUrl);
+    const resolvedDocs = this.resolveDocNames(
+      dto.documentNames,
+      dto.documentName,
+      resolvedUrls.length,
+    );
     const data = {
       country: dto.country,
       segment: dto.segment ?? null,
@@ -216,7 +331,10 @@ export class ResultsService {
       result: dto.result,
       status: dto.status,
       badgeColor: dto.badgeColor ?? '#00E676',
-      proofUrl: dto.proofUrl ?? null,
+      proofUrl: resolvedUrls[0] ?? null,
+      proofUrls: resolvedUrls,
+      documentName: resolvedDocs[0] ?? null,
+      documentNames: resolvedDocs,
     };
 
     const existing = dto.segment
@@ -241,7 +359,7 @@ export class ResultsService {
       },
     });
 
-    return created;
+    return this.serializeProof(created);
   }
 
   async deleteProof(id: string) {
@@ -253,7 +371,12 @@ export class ResultsService {
       if (existing?.segment) {
         await this.prisma.drawResult.updateMany({
           where: { segment: existing.segment },
-          data: { proofUrl: null, documentName: null },
+          data: {
+            proofUrl: null,
+            proofUrls: [],
+            documentName: null,
+            documentNames: [],
+          },
         });
       }
     } else {
@@ -262,7 +385,12 @@ export class ResultsService {
       });
       await this.prisma.drawResult.updateMany({
         where: { segment: id },
-        data: { proofUrl: null, documentName: null },
+        data: {
+          proofUrl: null,
+          proofUrls: [],
+          documentName: null,
+          documentNames: [],
+        },
       });
     }
     return { deleted: true, id };

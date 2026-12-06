@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import '../../../data/repositories/results_repository.dart';
@@ -11,6 +12,7 @@ class ResultProofController extends GetxController with WidgetsBindingObserver {
   final RxString selectedCountry = 'All'.obs; // 'All', 'Malaysia', 'Singapore', 'India'
   final RxBool isLoading = false.obs;
   final RxnString errorMessage = RxnString();
+  Timer? _autoRefreshTimer;
 
   @override
   void onInit() {
@@ -19,6 +21,12 @@ class ResultProofController extends GetxController with WidgetsBindingObserver {
     proofs.assignAll(repository.getWinningProofs());
     _resolveInitialCountry();
     refreshProofs();
+    if (!Get.testMode && repository.provider.apiService != null) {
+      _autoRefreshTimer = Timer.periodic(
+        const Duration(seconds: 8),
+        (_) => refreshProofs(force: true, silent: true),
+      );
+    }
   }
 
   @override
@@ -36,12 +44,13 @@ class ResultProofController extends GetxController with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      refreshProofs(force: true);
+      refreshProofs(force: true, silent: true);
     }
   }
 
   @override
   void onClose() {
+    _autoRefreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.onClose();
   }
@@ -90,17 +99,23 @@ class ResultProofController extends GetxController with WidgetsBindingObserver {
     }).toList();
   }
 
-  Future<void> refreshProofs({bool force = false}) async {
+  Future<void> refreshProofs({bool force = false, bool silent = false}) async {
     if (isLoading.value && !force) return;
-    isLoading.value = true;
-    errorMessage.value = null;
+    if (!silent) {
+      isLoading.value = true;
+      errorMessage.value = null;
+    }
     try {
       final live = await repository.fetchWinningProofs();
       proofs.assignAll(live);
     } catch (_) {
-      errorMessage.value = 'Unable to load winning proofs. Please check your connection and try again.';
+      if (!silent) {
+        errorMessage.value = 'Unable to load winning proofs. Please check your connection and try again.';
+      }
     } finally {
-      isLoading.value = false;
+      if (!silent) {
+        isLoading.value = false;
+      }
     }
   }
 }

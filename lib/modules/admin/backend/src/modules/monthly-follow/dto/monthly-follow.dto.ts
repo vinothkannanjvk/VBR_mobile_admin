@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CountryCode } from '@prisma/client';
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, Min } from 'class-validator';
 
 export class MonthlyFollowQueryDto {
   @ApiPropertyOptional({ description: 'malaysia | singapore | india' })
@@ -36,13 +36,27 @@ export class SaveFollowImageDto {
   @IsString()
   title!: string;
 
-  @ApiProperty({ example: 'https://storage.example.com/vbr/mpt_follow.jpg' })
+  @ApiPropertyOptional({ example: 'https://storage.example.com/vbr/mpt_follow.jpg' })
+  @IsOptional()
   @IsString()
-  imageUrl!: string;
+  imageUrl?: string;
 
-  @ApiProperty({ example: 'MPT_Follow_Number.jpg' })
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  imageUrls?: string[];
+
+  @ApiPropertyOptional({ example: 'MPT_Follow_Number.jpg' })
+  @IsOptional()
   @IsString()
-  documentName!: string;
+  documentName?: string;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  documentNames?: string[];
 
   @ApiPropertyOptional({ example: 'November 2026' })
   @IsOptional()

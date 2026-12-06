@@ -140,6 +140,22 @@ class AdminController extends GetxController {
     },
   ];
 
+  final RxMap<String, List<String>> segmentProofImageLists = <String, List<String>>{
+    'Malaysia_mpt': ['assets/images/proof_magnum_24nov.png'],
+    'Malaysia_daily_draw': ['assets/images/proof_daily_draw.png'],
+    'Malaysia_east_malaysia': ['assets/images/proof_east_malaysia.png'],
+    'Singapore': ['assets/images/proof_singapore_23nov.png'],
+    'India': ['assets/images/proof_kerala_23nov.png'],
+  }.obs;
+
+  final RxMap<String, List<String>> segmentProofDocNameLists = <String, List<String>>{
+    'Malaysia_mpt': ['Magnum_MPT_Official_Results_Proof.png'],
+    'Malaysia_daily_draw': ['GrandDragon_9Lotto_Official_Results_Proof.png'],
+    'Malaysia_east_malaysia': ['Sabah_Sarawak_Sandakan_Official_Results_Proof.png'],
+    'Singapore': ['Singapore_Official_Results_Proof.png'],
+    'India': ['India_Official_Results_Proof.png'],
+  }.obs;
+
   final RxMap<String, String?> segmentProofImages = <String, String?>{
     'Malaysia_mpt': 'assets/images/proof_magnum_24nov.png',
     'Malaysia_daily_draw': 'assets/images/proof_daily_draw.png',
@@ -1323,17 +1339,19 @@ class AdminController extends GetxController {
                 : (item.country.toLowerCase().contains('india') ? 'kerala_dear' : 'mpt'));
         final storeKey = '${item.country}_${seg}_${item.type}';
         resultsStore[storeKey] = item;
-        final rawProof = item.proofUrl;
-        if (rawProof != null &&
-            rawProof.isNotEmpty &&
-            (rawProof.startsWith('http') || rawProof.startsWith('/'))) {
-          final resolved = ApiConstants.resolveImageUrl(rawProof);
+        final rawUrls = item.effectiveProofUrls
+            .where((u) => u.startsWith('http') || u.startsWith('/'))
+            .map((u) => ApiConstants.resolveImageUrl(u))
+            .where((u) => u.isNotEmpty)
+            .toList();
+        if (rawUrls.isNotEmpty) {
           final proofKey = item.country == 'Malaysia' ? 'Malaysia_$seg' : item.country;
-          segmentProofImages[proofKey] = resolved;
-          if (item.documentName != null && item.documentName!.isNotEmpty) {
-            segmentProofDocNames[proofKey] = item.documentName!;
-          }
-          countryProofImages[item.country] = resolved;
+          final docs = item.documentNames.isNotEmpty
+              ? item.documentNames
+              : (item.documentName != null && item.documentName!.isNotEmpty
+                  ? [item.documentName!]
+                  : List.generate(rawUrls.length, (i) => '${proofKey}_Proof_${i + 1}.png'));
+          _setProofImageList(proofKey, rawUrls, docs, syncObservables: false);
         }
       }
       if (!Get.testMode) {
@@ -1358,26 +1376,33 @@ class AdminController extends GetxController {
       if (Get.testMode && imgs.isEmpty) return;
       for (final key in segmentMonthlyFollowImages.keys.toList()) {
         segmentMonthlyFollowImages[key] = '';
+        segmentMonthlyFollowImageLists[key] = <String>[];
         segmentMonthlyFollowDocNames[key] = '';
+        segmentMonthlyFollowDocNameLists[key] = <String>[];
       }
-      final rRepo = resultsRepository ??
-          (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);
       for (final raw in imgs) {
         if (raw is! Map) continue;
         final keyName = raw['keyName']?.toString() ?? '';
         final seg = raw['segment']?.toString() ?? '';
-        final rawUrl = raw['imageUrl']?.toString() ?? '';
-        final docName = raw['documentName']?.toString() ?? '';
-        final resolvedUrl = rawUrl.isNotEmpty ? ApiConstants.resolveImageUrl(rawUrl) : '';
-        if (keyName.isNotEmpty) {
-          segmentMonthlyFollowImages[keyName] = resolvedUrl;
-          segmentMonthlyFollowDocNames[keyName] = docName;
-          rRepo?.setMonthlyFollowImage(keyName, resolvedUrl);
+        final rawList = raw['imageUrls'] is List ? raw['imageUrls'] as List : const [];
+        final urls = rawList
+            .map((u) => ApiConstants.resolveImageUrl(u?.toString()))
+            .where((u) => u.isNotEmpty)
+            .toList();
+        if (urls.isEmpty) {
+          final rawUrl = raw['imageUrl']?.toString() ?? '';
+          final resolved = rawUrl.isNotEmpty ? ApiConstants.resolveImageUrl(rawUrl) : '';
+          if (resolved.isNotEmpty) urls.add(resolved);
         }
-        if (seg.isNotEmpty) {
-          segmentMonthlyFollowImages[seg] = resolvedUrl;
-          segmentMonthlyFollowDocNames[seg] = docName;
-          rRepo?.setMonthlyFollowImage(seg, resolvedUrl);
+        final rawDocList = raw['documentNames'] is List ? raw['documentNames'] as List : const [];
+        final docs = rawDocList.map((d) => d.toString()).where((d) => d.isNotEmpty).toList();
+        if (docs.isEmpty) {
+          final docName = raw['documentName']?.toString() ?? '';
+          if (docName.isNotEmpty) docs.add(docName);
+        }
+        final targetKey = keyName.isNotEmpty ? keyName : seg;
+        if (targetKey.isNotEmpty) {
+          _setFollowImageList(targetKey, urls, docs);
         }
       }
     } catch (e) {
@@ -1396,7 +1421,9 @@ class AdminController extends GetxController {
       if (!Get.testMode) {
         for (final key in segmentProofImages.keys.toList()) {
           segmentProofImages[key] = null;
+          segmentProofImageLists[key] = <String>[];
           segmentProofDocNames[key] = null;
+          segmentProofDocNameLists[key] = <String>[];
         }
         for (final key in countryProofImages.keys.toList()) {
           countryProofImages[key] = null;
@@ -1407,9 +1434,26 @@ class AdminController extends GetxController {
         if (raw is! Map) continue;
         final seg = raw['segment']?.toString() ?? '';
         final country = raw['country']?.toString() ?? '';
-        final rawUrl = (raw['proofUrl'] ?? raw['proof_url'])?.toString() ?? '';
-        if (rawUrl.isEmpty) continue;
-        final url = ApiConstants.resolveImageUrl(rawUrl);
+        final rawList = raw['proofUrls'] ?? raw['proof_urls'];
+        final List<String> urls = [];
+        if (rawList is List) {
+          for (final u in rawList) {
+            final resolved = ApiConstants.resolveImageUrl(u?.toString());
+            if (resolved.isNotEmpty) urls.add(resolved);
+          }
+        }
+        if (urls.isEmpty) {
+          final rawUrl = (raw['proofUrl'] ?? raw['proof_url'])?.toString() ?? '';
+          final resolved = rawUrl.isNotEmpty ? ApiConstants.resolveImageUrl(rawUrl) : '';
+          if (resolved.isNotEmpty) urls.add(resolved);
+        }
+        if (urls.isEmpty) continue;
+        final rawDocs = raw['documentNames'] ?? raw['document_names'];
+        final docs = rawDocs is List
+            ? rawDocs.map((d) => d.toString()).where((d) => d.isNotEmpty).toList()
+            : <String>[];
+        final singleDoc = (raw['documentName'] ?? raw['document_name'])?.toString() ?? '';
+        if (docs.isEmpty && singleDoc.isNotEmpty) docs.add(singleDoc);
         String key;
         if (seg == 'singapore_pools' || country.toLowerCase().contains('singapore')) {
           key = 'Singapore';
@@ -1418,10 +1462,7 @@ class AdminController extends GetxController {
         } else {
           key = 'Malaysia_${seg.isNotEmpty ? seg : 'mpt'}';
         }
-        segmentProofImages[key] = url;
-        if (seg.isNotEmpty) segmentProofImages[seg] = url;
-        final cKey = key.startsWith('Malaysia_') ? 'Malaysia' : key;
-        countryProofImages[cKey] = url;
+        _setProofImageList(key, urls, docs, syncObservables: false);
       }
       _syncActiveProofObservables();
     } catch (e) {
@@ -1447,13 +1488,112 @@ class AdminController extends GetxController {
   }
 
   bool hasProofFor(String key) {
-    final img = segmentProofImages[key];
-    return img != null && img.isNotEmpty;
+    return getProofUrlsFor(key).isNotEmpty;
   }
 
   String getProofUrlFor(String key) {
-    return segmentProofImages[key] ?? '';
+    final urls = getProofUrlsFor(key);
+    return urls.isNotEmpty ? urls.first : '';
   }
+
+  List<String> getProofUrlsFor(String key) {
+    final list = segmentProofImageLists[key];
+    if (list != null && list.isNotEmpty) {
+      return list.where((e) => e.trim().isNotEmpty).toList();
+    }
+    final single = segmentProofImages[key];
+    if (single != null && single.trim().isNotEmpty) {
+      return [single.trim()];
+    }
+    return const [];
+  }
+
+  List<String> getProofDocNamesFor(String key) {
+    final urls = getProofUrlsFor(key);
+    final names = segmentProofDocNameLists[key] ?? const [];
+    final fallback = segmentProofDocNames[key] ?? '';
+    return List.generate(urls.length, (i) {
+      if (i < names.length && names[i].trim().isNotEmpty) {
+        return names[i];
+      }
+      if (fallback.trim().isNotEmpty && i == 0) {
+        return fallback;
+      }
+      return '${key}_Proof_${i + 1}.png';
+    });
+  }
+
+  bool _isPlaceholderProofUrl(String url) => url.startsWith('assets/images/proof_');
+
+  void _setProofImageList(
+    String key,
+    List<String> urls,
+    List<String> docNames, {
+    bool syncObservables = true,
+  }) {
+    final cleanedUrls = urls.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    final cleanedDocs = List.generate(cleanedUrls.length, (i) {
+      if (i < docNames.length && docNames[i].trim().isNotEmpty) {
+        return docNames[i].trim();
+      }
+      return '${key}_Official_Results_Proof_${i + 1}.png';
+    });
+
+    final firstUrl = cleanedUrls.isNotEmpty ? cleanedUrls.first : null;
+    final firstDoc = cleanedDocs.isNotEmpty ? cleanedDocs.first : null;
+
+    final seg = key.startsWith('Malaysia_') ? key.replaceFirst('Malaysia_', '') : key;
+    final aliasKeys = <String>{
+      key,
+      seg,
+      if (key == 'Singapore' || seg == 'singapore_pools') ...[
+        'Singapore',
+        'singapore_pools',
+        'Singapore_singapore_pools',
+      ],
+      if (key == 'India' || seg == 'kerala_dear' || seg == 'india_kerala') ...[
+        'India',
+        'kerala_dear',
+        'India_kerala_dear',
+      ],
+    };
+    for (final k in aliasKeys) {
+      segmentProofImageLists[k] = cleanedUrls;
+      segmentProofDocNameLists[k] = cleanedDocs;
+      segmentProofImages[k] = firstUrl;
+      segmentProofDocNames[k] = firstDoc;
+    }
+
+    if (key.startsWith('Malaysia_')) {
+      countryProofImages['Malaysia'] = firstUrl;
+      countryProofDocNames['Malaysia'] = firstDoc;
+    } else {
+      countryProofImages[key] = firstUrl;
+      countryProofDocNames[key] = firstDoc;
+    }
+
+    if (syncObservables) {
+      _syncActiveProofObservables();
+    }
+  }
+
+  final RxMap<String, List<String>> segmentMonthlyFollowImageLists = <String, List<String>>{
+    'Malaysia_mpt': ['assets/images/monthly_follow_daily_draw.jpg'],
+    'Malaysia_daily_draw': ['assets/images/monthly_follow_daily_draw.jpg'],
+    'Malaysia_east_malaysia': ['assets/images/monthly_follow_daily_draw.jpg'],
+    'Singapore': ['assets/images/monthly_follow_daily_draw.jpg'],
+    'singapore_pools': ['assets/images/monthly_follow_daily_draw.jpg'],
+    'India': <String>[],
+  }.obs;
+
+  final RxMap<String, List<String>> segmentMonthlyFollowDocNameLists = <String, List<String>>{
+    'Malaysia_mpt': ['MPT_Follow_Number.jpg'],
+    'Malaysia_daily_draw': ['Grand_Dragon_Follow_Number.jpg'],
+    'Malaysia_east_malaysia': ['East_Malaysia_Follow_Number.jpg'],
+    'Singapore': ['Singapore_Pools_Follow_Number.jpg'],
+    'singapore_pools': ['Singapore_Pools_Follow_Number.jpg'],
+    'India': <String>[],
+  }.obs;
 
   final RxMap<String, String?> segmentMonthlyFollowImages = <String, String?>{
     'Malaysia_mpt': 'assets/images/monthly_follow_daily_draw.jpg',
@@ -1477,19 +1617,227 @@ class AdminController extends GetxController {
   final RxString selectedFollowMalaysiaSegment = 'all'.obs;
 
   bool hasFollowImageFor(String key) {
-    final img = segmentMonthlyFollowImages[key];
-    return img != null && img.isNotEmpty;
+    return getFollowImageUrlsFor(key).isNotEmpty;
   }
 
   String getFollowImageUrlFor(String key) {
-    return segmentMonthlyFollowImages[key] ?? '';
+    final urls = getFollowImageUrlsFor(key);
+    return urls.isNotEmpty ? urls.first : '';
+  }
+
+  List<String> getFollowImageUrlsFor(String key) {
+    final list = segmentMonthlyFollowImageLists[key];
+    if (list != null && list.isNotEmpty) {
+      return list.where((e) => e.trim().isNotEmpty).toList();
+    }
+    final single = segmentMonthlyFollowImages[key];
+    if (single != null && single.trim().isNotEmpty) {
+      return [single.trim()];
+    }
+    return const [];
+  }
+
+  List<String> getFollowDocNamesFor(String key) {
+    final urls = getFollowImageUrlsFor(key);
+    final names = segmentMonthlyFollowDocNameLists[key] ?? const [];
+    final fallback = segmentMonthlyFollowDocNames[key] ?? '';
+    return List.generate(urls.length, (i) {
+      if (i < names.length && names[i].trim().isNotEmpty) {
+        return names[i];
+      }
+      if (fallback.trim().isNotEmpty && i == 0) {
+        return fallback;
+      }
+      return 'Follow_Number_${i + 1}.jpg';
+    });
   }
 
   String getFollowDocNameFor(String key) {
-    return segmentMonthlyFollowDocNames[key] ?? 'Follow_Number_Image.jpg';
+    final docs = getFollowDocNamesFor(key);
+    return docs.isNotEmpty ? docs.first : 'Follow_Number_Image.jpg';
+  }
+
+  bool _isPlaceholderFollowUrl(String url) => url.startsWith('assets/images/monthly_follow_');
+
+  void _setFollowImageList(String key, List<String> urls, List<String> docNames) {
+    final cleanedUrls = urls.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    final cleanedDocs = List.generate(cleanedUrls.length, (i) {
+      if (i < docNames.length && docNames[i].trim().isNotEmpty) {
+        return docNames[i].trim();
+      }
+      return 'Follow_Number_${i + 1}.jpg';
+    });
+
+    final firstUrl = cleanedUrls.isNotEmpty ? cleanedUrls.first : '';
+    final firstDoc = cleanedDocs.isNotEmpty ? cleanedDocs.first : '';
+
+    final seg = key.startsWith('Malaysia_') ? key.replaceFirst('Malaysia_', '') : key;
+    final aliasKeys = <String>{
+      key,
+      seg,
+      if (key == 'Singapore' || seg == 'singapore_pools') ...[
+        'Singapore',
+        'singapore_pools',
+        'Singapore_singapore_pools',
+      ],
+      if (key == 'India' || seg == 'kerala_dear' || seg == 'india_kerala') ...[
+        'India',
+        'kerala_dear',
+        'India_kerala_dear',
+      ],
+    };
+    for (final k in aliasKeys) {
+      segmentMonthlyFollowImageLists[k] = cleanedUrls;
+      segmentMonthlyFollowDocNameLists[k] = cleanedDocs;
+      segmentMonthlyFollowImages[k] = firstUrl;
+      segmentMonthlyFollowDocNames[k] = firstDoc;
+    }
+
+    final rRepo = resultsRepository ?? (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);
+    if (rRepo != null) {
+      for (final k in aliasKeys) {
+        rRepo.setMonthlyFollowImages(k, cleanedUrls);
+      }
+    }
+    if (Get.isRegistered<MonthlyFollowController>()) {
+      Get.find<MonthlyFollowController>().loadMonthlyFollowImage();
+    }
+  }
+
+  Future<String?> _uploadPickedFileToBackend({
+    required PickedImageData picked,
+    required String folder,
+    required String category,
+    required String segment,
+    required String country,
+    required Map<String, bool> uploadingMap,
+    required String key,
+  }) async {
+    String? path;
+    final api = _effectiveAdminApiService;
+    if (api != null) {
+      try {
+        final res = await api.uploadImage({
+          'fileName': picked.fileName,
+          'bytes': picked.bytes,
+          'fileData': picked.base64Data,
+          'folder': folder,
+          'category': category,
+          'segment': segment,
+          'country': country,
+          if (category == 'follow') 'updateFollow': true,
+          if (category == 'proof') 'updateProof': true,
+        });
+        final unwrapped = ApiService.unwrapData(res.body);
+        if (res.isOk && unwrapped is Map) {
+          final uploadedUrl = unwrapped['url'] ?? unwrapped['fileUrl'];
+          if (uploadedUrl != null && uploadedUrl.toString().isNotEmpty) {
+            path = ApiConstants.resolveImageUrl(uploadedUrl.toString());
+          }
+        }
+        final isTestBlock = Get.testMode && api is AdminApiService && res.body == null;
+        if (!isTestBlock && (!res.isOk || path == null || path.isEmpty)) {
+          uploadingMap[key] = false;
+          _showSnackbar(
+            'Upload Failed',
+            ApiService.extractErrorMessage(res.body, 'Failed to upload image (${res.statusCode})'),
+            backgroundColor: const Color(0xFF381015),
+            colorText: const Color(0xFFFF5252),
+          );
+          return null;
+        }
+      } catch (e) {
+        debugPrint('[AdminController] Upload $category error: $e');
+        if (!Get.testMode) {
+          uploadingMap[key] = false;
+          return null;
+        }
+      }
+    }
+    return path ?? picked.path ?? 'uploads/${picked.fileName}';
+  }
+
+  Future<void> addFollowImages(String key, {bool showToast = true}) async {
+    final pickedList = await imagePickerService.pickImages();
+    if (pickedList.isEmpty) return;
+
+    isUploadingFollowImage[key] = true;
+    final isMalaysia = key.startsWith('Malaysia_');
+    final country = isMalaysia ? 'Malaysia' : (key.contains('Singapore') ? 'Singapore' : 'India');
+    final seg = isMalaysia
+        ? key.replaceFirst('Malaysia_', '')
+        : (country == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
+
+    final List<String> newUrls = [];
+    final List<String> newDocs = [];
+    for (final picked in pickedList) {
+      final uploaded = await _uploadPickedFileToBackend(
+        picked: picked,
+        folder: 'follow',
+        category: 'follow',
+        segment: seg,
+        country: country,
+        uploadingMap: isUploadingFollowImage,
+        key: key,
+      );
+      if (uploaded == null) {
+        isUploadingFollowImage[key] = false;
+        return;
+      }
+      newUrls.add(uploaded);
+      newDocs.add(picked.fileName);
+    }
+
+    final existingUrls = getFollowImageUrlsFor(key);
+    final existingDocs = getFollowDocNamesFor(key);
+    final keepExisting = <String>[];
+    final keepDocs = <String>[];
+    for (int i = 0; i < existingUrls.length; i++) {
+      if (!_isPlaceholderFollowUrl(existingUrls[i])) {
+        keepExisting.add(existingUrls[i]);
+        keepDocs.add(i < existingDocs.length ? existingDocs[i] : 'Follow_Number_${i + 1}.jpg');
+      }
+    }
+
+    _setFollowImageList(key, [...keepExisting, ...newUrls], [...keepDocs, ...newDocs]);
+    isUploadingFollowImage[key] = false;
+
+    await saveFollowImage(key, showToast: false);
+    if (showToast) {
+      _showSnackbar(
+        'Images Uploaded',
+        '${newUrls.length} image(s) added for ${_getSegmentDisplayName(key)}.',
+      );
+    }
   }
 
   Future<void> uploadFollowImage(String key, {String? imagePath, String? docName}) async {
+    if (imagePath == null && docName == null) {
+      await addFollowImages(key);
+      return;
+    }
+
+    final finalPath = imagePath ?? 'assets/images/monthly_follow_daily_draw.jpg';
+    final finalName = docName ?? 'Uploaded_Follow_Number.jpg';
+    final existingUrls = getFollowImageUrlsFor(key);
+    final existingDocs = getFollowDocNamesFor(key);
+    final keepUrls = <String>[];
+    final keepDocs = <String>[];
+    for (int i = 0; i < existingUrls.length; i++) {
+      if (!_isPlaceholderFollowUrl(existingUrls[i])) {
+        keepUrls.add(existingUrls[i]);
+        keepDocs.add(i < existingDocs.length ? existingDocs[i] : 'Follow_Number_${i + 1}.jpg');
+      }
+    }
+    _setFollowImageList(key, [...keepUrls, finalPath], [...keepDocs, finalName]);
+
+    _showSnackbar(
+      'Image Uploaded',
+      'Image attached for ${_getSegmentDisplayName(key)}. Click "Save Images" to publish.',
+    );
+  }
+
+  Future<void> replaceFollowImageAt(String key, int index, {String? imagePath, String? docName}) async {
     String? path = imagePath;
     String? name = docName;
 
@@ -1505,92 +1853,68 @@ class AdminController extends GetxController {
           ? key.replaceFirst('Malaysia_', '')
           : (country == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
 
-      final api = _effectiveAdminApiService;
-      if (api != null) {
-        try {
-          final res = await api.uploadImage({
-            'fileName': picked.fileName,
-            'bytes': picked.bytes,
-            'fileData': picked.base64Data,
-            'folder': 'follow',
-            'category': 'follow',
-            'segment': seg,
-            'country': country,
-            'updateFollow': true,
-          });
-          final unwrapped = ApiService.unwrapData(res.body);
-          if (res.isOk && unwrapped is Map) {
-            final uploadedUrl = unwrapped['url'] ?? unwrapped['fileUrl'];
-            if (uploadedUrl != null && uploadedUrl.toString().isNotEmpty) {
-              path = ApiConstants.resolveImageUrl(uploadedUrl.toString());
-            }
-          }
-          final isTestBlock = Get.testMode && api is AdminApiService && res.body == null;
-          if (!isTestBlock && (!res.isOk || path == null || path.isEmpty)) {
-            isUploadingFollowImage[key] = false;
-            _showSnackbar(
-              'Upload Failed',
-              ApiService.extractErrorMessage(res.body, 'Failed to upload image (${res.statusCode})'),
-              backgroundColor: const Color(0xFF381015),
-              colorText: const Color(0xFFFF5252),
-            );
-            return;
-          }
-        } catch (e) {
-          debugPrint('[AdminController] Upload follow error: $e');
-          if (!Get.testMode) {
-            isUploadingFollowImage[key] = false;
-            return;
-          }
-        }
-      }
-      path ??= picked.path ?? 'uploads/${picked.fileName}';
+      path = await _uploadPickedFileToBackend(
+        picked: picked,
+        folder: 'follow',
+        category: 'follow',
+        segment: seg,
+        country: country,
+        uploadingMap: isUploadingFollowImage,
+        key: key,
+      );
       isUploadingFollowImage[key] = false;
+      if (path == null) return;
     }
 
     final finalPath = path ?? 'assets/images/monthly_follow_daily_draw.jpg';
     final finalName = name ?? 'Uploaded_Follow_Number.jpg';
-    segmentMonthlyFollowImages[key] = finalPath;
-    segmentMonthlyFollowDocNames[key] = finalName;
+    final urls = List<String>.from(getFollowImageUrlsFor(key));
+    final docs = List<String>.from(getFollowDocNamesFor(key));
 
-    final seg = key.startsWith('Malaysia_') ? key.replaceFirst('Malaysia_', '') : key;
-    segmentMonthlyFollowImages[seg] = finalPath;
-    segmentMonthlyFollowDocNames[seg] = finalName;
-
-    final rRepo = resultsRepository ?? (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);
-    if (rRepo != null) {
-      rRepo.setMonthlyFollowImage(key, finalPath);
-      rRepo.setMonthlyFollowImage(seg, finalPath);
+    if (index >= 0 && index < urls.length) {
+      urls[index] = finalPath;
+      docs[index] = finalName;
+    } else {
+      urls.add(finalPath);
+      docs.add(finalName);
     }
-    if (Get.isRegistered<MonthlyFollowController>()) {
-      Get.find<MonthlyFollowController>().loadMonthlyFollowImage();
-    }
-
+    _setFollowImageList(key, urls, docs);
+    await saveFollowImage(key, showToast: false);
     _showSnackbar(
-      'Image Uploaded',
-      'Image attached for ${_getSegmentDisplayName(key)}. Click "Save Image" to publish.',
+      'Image Replaced',
+      'Image ${index + 1} updated for ${_getSegmentDisplayName(key)}.',
     );
   }
 
   Future<void> replaceFollowImage(String key, {String? imagePath, String? docName}) async {
-    await uploadFollowImage(key, imagePath: imagePath, docName: docName);
+    await replaceFollowImageAt(key, 0, imagePath: imagePath, docName: docName);
+  }
+
+  Future<void> deleteFollowImageAt(String key, int index) async {
+    final urls = List<String>.from(getFollowImageUrlsFor(key));
+    final docs = List<String>.from(getFollowDocNamesFor(key));
+    if (index < 0 || index >= urls.length) return;
+    urls.removeAt(index);
+    if (index < docs.length) docs.removeAt(index);
+
+    if (urls.isEmpty) {
+      await deleteFollowImage(key);
+      return;
+    }
+
+    _setFollowImageList(key, urls, docs);
+    await saveFollowImage(key, showToast: false);
+    _showSnackbar(
+      'Image Removed',
+      'Image ${index + 1} removed for ${_getSegmentDisplayName(key)}.',
+      backgroundColor: const Color(0xFF381015),
+      colorText: const Color(0xFFFF5252),
+    );
   }
 
   Future<void> deleteFollowImage(String key) async {
-    segmentMonthlyFollowImages[key] = '';
-    segmentMonthlyFollowDocNames[key] = '';
+    _setFollowImageList(key, const [], const []);
     final seg = key.startsWith('Malaysia_') ? key.replaceFirst('Malaysia_', '') : key;
-    segmentMonthlyFollowImages[seg] = '';
-    segmentMonthlyFollowDocNames[seg] = '';
-
-    final rRepo = resultsRepository ?? (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);
-    if (rRepo != null) {
-      rRepo.setMonthlyFollowImage(key, '');
-      rRepo.setMonthlyFollowImage(seg, '');
-    }
-    if (Get.isRegistered<MonthlyFollowController>()) {
-      Get.find<MonthlyFollowController>().loadMonthlyFollowImage();
-    }
 
     isUploadingFollowImage[key] = true;
     final api = _effectiveAdminApiService;
@@ -1609,9 +1933,11 @@ class AdminController extends GetxController {
     );
   }
 
-  Future<void> saveFollowImage(String key) async {
-    final path = segmentMonthlyFollowImages[key] ?? '';
-    final name = segmentMonthlyFollowDocNames[key] ?? 'Follow_Number_Image.jpg';
+  Future<void> saveFollowImage(String key, {bool showToast = true}) async {
+    final urls = getFollowImageUrlsFor(key);
+    final docs = getFollowDocNamesFor(key);
+    final path = urls.isNotEmpty ? urls.first : '';
+    final name = docs.isNotEmpty ? docs.first : 'Follow_Number_Image.jpg';
     final isMalaysia = key.startsWith('Malaysia_');
     final countryType = isMalaysia
         ? 'malaysia'
@@ -1629,12 +1955,14 @@ class AdminController extends GetxController {
           'segment': seg,
           'title': _getSegmentDisplayName(key),
           'imageUrl': path,
+          'imageUrls': urls,
           'documentName': name,
+          'documentNames': docs,
         });
         if (!res.isOk) {
           _showSnackbar(
             'Save Failed',
-            ApiService.extractErrorMessage(res.body, 'Failed to save follow image (${res.statusCode})'),
+            ApiService.extractErrorMessage(res.body, 'Failed to save follow images (${res.statusCode})'),
             backgroundColor: const Color(0xFF381015),
             colorText: const Color(0xFFFF5252),
           );
@@ -1651,19 +1979,14 @@ class AdminController extends GetxController {
       }
     }
 
-    final rRepo = resultsRepository ?? (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);
-    if (rRepo != null) {
-      rRepo.setMonthlyFollowImage(key, path);
-      rRepo.setMonthlyFollowImage(seg, path);
-    }
-    if (Get.isRegistered<MonthlyFollowController>()) {
-      Get.find<MonthlyFollowController>().loadMonthlyFollowImage();
-    }
+    _setFollowImageList(key, urls, docs);
 
-    _showSnackbar(
-      'Image Saved',
-      'Weekly and Monthly Follow Number image for ${_getSegmentDisplayName(key)} has been saved successfully.',
-    );
+    if (showToast) {
+      _showSnackbar(
+        'Images Saved',
+        'Weekly and Monthly Follow Number images for ${_getSegmentDisplayName(key)} saved successfully.',
+      );
+    }
   }
 
   void setFollowCountry(String country) {
@@ -1741,7 +2064,88 @@ class AdminController extends GetxController {
     resultDrawDate.value = date;
   }
 
+  Future<void> addSegmentProofImages(String key, {bool showToast = true}) async {
+    final pickedList = await imagePickerService.pickImages();
+    if (pickedList.isEmpty) return;
+
+    isUploadingProof[key] = true;
+    final isMalaysia = key.startsWith('Malaysia_');
+    final country = isMalaysia ? 'Malaysia' : (key.contains('Singapore') ? 'Singapore' : 'India');
+    final seg = isMalaysia
+        ? key.replaceFirst('Malaysia_', '')
+        : (country == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
+
+    final List<String> newUrls = [];
+    final List<String> newDocs = [];
+    for (final picked in pickedList) {
+      final uploaded = await _uploadPickedFileToBackend(
+        picked: picked,
+        folder: 'proof',
+        category: 'proof',
+        segment: seg,
+        country: country,
+        uploadingMap: isUploadingProof,
+        key: key,
+      );
+      if (uploaded == null) {
+        isUploadingProof[key] = false;
+        return;
+      }
+      newUrls.add(uploaded);
+      newDocs.add(picked.fileName);
+    }
+
+    final existingUrls = getProofUrlsFor(key);
+    final existingDocs = getProofDocNamesFor(key);
+    final keepUrls = <String>[];
+    final keepDocs = <String>[];
+    for (int i = 0; i < existingUrls.length; i++) {
+      if (!_isPlaceholderProofUrl(existingUrls[i])) {
+        keepUrls.add(existingUrls[i]);
+        keepDocs.add(i < existingDocs.length ? existingDocs[i] : '${key}_Proof_${i + 1}.png');
+      }
+    }
+
+    _setProofImageList(key, [...keepUrls, ...newUrls], [...keepDocs, ...newDocs]);
+    isUploadingProof[key] = false;
+    await saveSegmentProof(key, showToast: false);
+
+    if (showToast) {
+      _showSnackbar(
+        'Proof Uploaded',
+        '${newUrls.length} proof image(s) uploaded for ${_getSegmentDisplayName(key)}.',
+      );
+    }
+  }
+
   Future<void> uploadSegmentProof(String key, {String? docName, String? imagePath}) async {
+    if (imagePath == null && docName == null) {
+      await addSegmentProofImages(key);
+      return;
+    }
+
+    final finalPath = imagePath ?? 'assets/images/proof_${key.toLowerCase()}_result.png';
+    final finalName = docName ?? '${key}_Official_Results_Proof.png';
+    final existingUrls = getProofUrlsFor(key);
+    final existingDocs = getProofDocNamesFor(key);
+    final keepUrls = <String>[];
+    final keepDocs = <String>[];
+    for (int i = 0; i < existingUrls.length; i++) {
+      if (!_isPlaceholderProofUrl(existingUrls[i])) {
+        keepUrls.add(existingUrls[i]);
+        keepDocs.add(i < existingDocs.length ? existingDocs[i] : '${key}_Proof_${i + 1}.png');
+      }
+    }
+    _setProofImageList(key, [...keepUrls, finalPath], [...keepDocs, finalName]);
+    await saveSegmentProof(key, showToast: false);
+
+    _showSnackbar(
+      'Proof Uploaded',
+      'Official proof image uploaded for ${_getSegmentDisplayName(key)}.',
+    );
+  }
+
+  Future<void> replaceSegmentProofAt(String key, int index, {String? docName, String? imagePath}) async {
     String? path = imagePath;
     String? name = docName;
 
@@ -1757,77 +2161,65 @@ class AdminController extends GetxController {
           ? key.replaceFirst('Malaysia_', '')
           : (country == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
 
-      final api = _effectiveAdminApiService;
-      if (api != null) {
-        try {
-          final res = await api.uploadImage({
-            'fileName': picked.fileName,
-            'bytes': picked.bytes,
-            'fileData': picked.base64Data,
-            'folder': 'proof',
-            'category': 'proof',
-            'segment': seg,
-            'country': country,
-            'updateProof': true,
-          });
-          final unwrapped = ApiService.unwrapData(res.body);
-          if (res.isOk && unwrapped is Map) {
-            final uploadedUrl = unwrapped['url'] ?? unwrapped['fileUrl'];
-            if (uploadedUrl != null && uploadedUrl.toString().isNotEmpty) {
-              path = ApiConstants.resolveImageUrl(uploadedUrl.toString());
-            }
-          }
-          final isTestBlock = Get.testMode && api is AdminApiService && res.body == null;
-          if (!isTestBlock && (!res.isOk || path == null || path.isEmpty)) {
-            isUploadingProof[key] = false;
-            _showSnackbar(
-              'Upload Failed',
-              ApiService.extractErrorMessage(res.body, 'Failed to upload proof (${res.statusCode})'),
-              backgroundColor: const Color(0xFF381015),
-              colorText: const Color(0xFFFF5252),
-            );
-            return;
-          }
-        } catch (e) {
-          debugPrint('[AdminController] Upload proof error: $e');
-          if (!Get.testMode) {
-            isUploadingProof[key] = false;
-            return;
-          }
-        }
-      }
-      path ??= picked.path ?? 'uploads/${picked.fileName}';
+      path = await _uploadPickedFileToBackend(
+        picked: picked,
+        folder: 'proof',
+        category: 'proof',
+        segment: seg,
+        country: country,
+        uploadingMap: isUploadingProof,
+        key: key,
+      );
       isUploadingProof[key] = false;
+      if (path == null) return;
     }
 
     final finalPath = path ?? 'assets/images/proof_${key.toLowerCase()}_result.png';
     final finalName = name ?? '${key}_Official_Results_Proof.png';
-    segmentProofImages[key] = finalPath;
-    segmentProofDocNames[key] = finalName;
+    final urls = List<String>.from(getProofUrlsFor(key));
+    final docs = List<String>.from(getProofDocNamesFor(key));
 
-    final seg = key.startsWith('Malaysia_') ? key.replaceFirst('Malaysia_', '') : key;
-    segmentProofImages[seg] = finalPath;
-    segmentProofDocNames[seg] = finalName;
-
-    if (key.startsWith('Malaysia_')) {
-      countryProofImages['Malaysia'] = finalPath;
-      countryProofDocNames['Malaysia'] = finalName;
+    if (index >= 0 && index < urls.length) {
+      urls[index] = finalPath;
+      docs[index] = finalName;
     } else {
-      countryProofImages[key] = finalPath;
-      countryProofDocNames[key] = finalName;
+      urls.add(finalPath);
+      docs.add(finalName);
     }
 
-    _syncActiveProofObservables();
-    await saveSegmentProof(key);
+    _setProofImageList(key, urls, docs);
+    await saveSegmentProof(key, showToast: false);
 
     _showSnackbar(
-      'Proof Uploaded',
-      'Official proof image uploaded for ${_getSegmentDisplayName(key)}.',
+      'Proof Replaced',
+      'Proof image ${index + 1} updated for ${_getSegmentDisplayName(key)}.',
     );
   }
 
   Future<void> replaceSegmentProof(String key, {String? docName, String? imagePath}) async {
-    await uploadSegmentProof(key, docName: docName, imagePath: imagePath);
+    await replaceSegmentProofAt(key, 0, docName: docName, imagePath: imagePath);
+  }
+
+  Future<void> deleteSegmentProofAt(String key, int index) async {
+    final urls = List<String>.from(getProofUrlsFor(key));
+    final docs = List<String>.from(getProofDocNamesFor(key));
+    if (index < 0 || index >= urls.length) return;
+    urls.removeAt(index);
+    if (index < docs.length) docs.removeAt(index);
+
+    if (urls.isEmpty) {
+      await deleteSegmentProof(key);
+      return;
+    }
+
+    _setProofImageList(key, urls, docs);
+    await saveSegmentProof(key, showToast: false);
+    _showSnackbar(
+      'Proof Removed',
+      'Proof image ${index + 1} removed for ${_getSegmentDisplayName(key)}.',
+      backgroundColor: const Color(0xFF381015),
+      colorText: const Color(0xFFFF5252),
+    );
   }
 
   Future<void> deleteSegmentProof(String key) async {
@@ -1835,20 +2227,7 @@ class AdminController extends GetxController {
     final country = isMalaysia ? 'Malaysia' : key;
     final seg = isMalaysia ? key.replaceFirst('Malaysia_', '') : (country == 'Singapore' ? 'singapore_pools' : 'kerala_dear');
 
-    segmentProofImages[key] = null;
-    segmentProofDocNames[key] = null;
-    segmentProofImages[seg] = null;
-    segmentProofDocNames[seg] = null;
-
-    if (key.startsWith('Malaysia_')) {
-      countryProofImages['Malaysia'] = null;
-      countryProofDocNames['Malaysia'] = null;
-    } else {
-      countryProofImages[key] = null;
-      countryProofDocNames[key] = null;
-    }
-
-    _syncActiveProofObservables();
+    _setProofImageList(key, const [], const []);
 
     isUploadingProof[key] = true;
     final api = _effectiveAdminApiService;
@@ -1875,26 +2254,31 @@ class AdminController extends GetxController {
 
     _showSnackbar(
       'Proof Removed',
-      'Official proof image removed for ${_getSegmentDisplayName(key)}.',
+      'Official proof images removed for ${_getSegmentDisplayName(key)}.',
       backgroundColor: const Color(0xFF381015),
       colorText: const Color(0xFFFF5252),
     );
   }
 
-  Future<bool> saveSegmentProof(String key) async {
-    final currentProof = segmentProofImages[key];
-    if (currentProof == null || currentProof.isEmpty) {
-      _showSnackbar(
-        'Validation Error',
-        'Please upload a proof image for ${_getSegmentDisplayName(key)} before saving.',
-        backgroundColor: const Color(0xFF381015),
-        colorText: const Color(0xFFFF5252),
-      );
+  Future<bool> saveSegmentProof(String key, {bool showToast = true}) async {
+    final urls = getProofUrlsFor(key);
+    if (urls.isEmpty) {
+      if (showToast) {
+        _showSnackbar(
+          'Validation Error',
+          'Please upload a proof image for ${_getSegmentDisplayName(key)} before saving.',
+          backgroundColor: const Color(0xFF381015),
+          colorText: const Color(0xFFFF5252),
+        );
+      }
       return false;
     }
 
-    final docName = segmentProofDocNames[key] ??
-        (proofDocumentName.value.isNotEmpty ? proofDocumentName.value : '${key}_Official_Results_Proof.png');
+    final docs = getProofDocNamesFor(key);
+    final currentProof = urls.first;
+    final docName = docs.isNotEmpty
+        ? docs.first
+        : (proofDocumentName.value.isNotEmpty ? proofDocumentName.value : '${key}_Official_Results_Proof.png');
 
     final isMalaysia = key.startsWith('Malaysia_');
     final country = isMalaysia ? 'Malaysia' : key;
@@ -1928,7 +2312,9 @@ class AdminController extends GetxController {
           : (existing?.thirdPrize ?? '0875'),
       caption: '${_getSegmentDisplayName(key)} Official Result Proof',
       proofUrl: currentProof,
+      proofUrls: urls,
       documentName: docName,
+      documentNames: docs,
       status: 'Published',
       type: existing?.type ?? '4D',
     );
@@ -1940,6 +2326,8 @@ class AdminController extends GetxController {
     final rRepo = resultsRepository ?? (Get.isRegistered<ResultsRepository>() ? Get.find<ResultsRepository>() : null);
     if (rRepo != null) {
       rRepo.addOrUpdateProof({
+        'segment': seg,
+        'country': country,
         'date': saved.drawDate,
         'market': _getSegmentDisplayName(key),
         'predicted': saved.firstPrize,
@@ -1947,13 +2335,22 @@ class AdminController extends GetxController {
         'status': '100% DIRECT HIT',
         'badgeColor': AppColors.goldPrimary,
         'proofUrl': currentProof,
+        'proofUrls': urls,
+        'documentName': docName,
+        'documentNames': docs,
       });
     }
+    if (Get.isRegistered<ResultProofController>()) {
+      final proofCtrl = Get.find<ResultProofController>();
+      proofCtrl.proofs.assignAll(rRepo?.getWinningProofs() ?? proofCtrl.proofs);
+    }
 
-    _showSnackbar(
-      'Proof Saved',
-      'Proof image for ${_getSegmentDisplayName(key)} saved successfully.',
-    );
+    if (showToast) {
+      _showSnackbar(
+        'Proof Saved',
+        '${urls.length} proof image(s) for ${_getSegmentDisplayName(key)} saved successfully.',
+      );
+    }
     return true;
   }
 

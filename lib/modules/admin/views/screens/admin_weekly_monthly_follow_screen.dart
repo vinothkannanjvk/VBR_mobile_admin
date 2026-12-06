@@ -3,10 +3,9 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/widgets/country_flag.dart';
-import '../../../../core/widgets/fullscreen_image_viewer.dart';
-import '../../../../core/widgets/safe_image_display.dart';
 import '../../controllers/admin_controller.dart';
 import '../../widgets/admin_common_widgets.dart';
+import '../../widgets/admin_segment_image_gallery.dart';
 
 class AdminWeeklyMonthlyFollowScreen extends StatelessWidget {
   final AdminController controller;
@@ -284,9 +283,9 @@ class AdminWeeklyMonthlyFollowScreen extends StatelessWidget {
     String? segmentNumberTag,
   }) {
     return Obx(() {
-      final hasImage = controller.hasFollowImageFor(keyName);
-      final imageUrl = controller.getFollowImageUrlFor(keyName);
-      final docName = controller.getFollowDocNameFor(keyName);
+      final imageUrls = controller.getFollowImageUrlsFor(keyName);
+      final docNames = controller.getFollowDocNamesFor(keyName);
+      final hasImage = imageUrls.isNotEmpty;
       final isUploading = controller.isUploadingFollowImage[keyName] ?? false;
 
       return Container(
@@ -335,7 +334,7 @@ class AdminWeeklyMonthlyFollowScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        hasImage ? 'Image Active' : 'No Image',
+                        hasImage ? '${imageUrls.length} Active' : 'No Image',
                         style: GoogleFonts.poppins(
                           fontSize: 10.5,
                           fontWeight: FontWeight.bold,
@@ -448,281 +447,30 @@ class AdminWeeklyMonthlyFollowScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
 
-            // Preview or Upload Dropzone Box
-            if (isUploading)
-              Container(
-                height: 220,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF040A1A),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.cyanNeon.withOpacity(0.5), width: 1.0),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(color: AppColors.cyanNeon),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Uploading & Synchronizing image...',
-                      style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
-                    ),
-                  ],
-                ),
-              )
-            else if (hasImage) ...[
-              GestureDetector(
-                onTap: () {
-                  if (imageUrl.isNotEmpty) {
-                    FullScreenImageViewer.show(
-                      Get.context!,
-                      imageUrl: imageUrl,
-                      title: title,
-                      subtitle: docName,
-                    );
-                  }
-                },
-                child: Container(
-                  height: 220,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF040A1A),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF1B366B), width: 1.0),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        _buildDynamicImage(imageUrl, title, docName),
-                        Positioned(
-                          bottom: 8,
-                          right: 8,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.75),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: AppColors.cyanNeon.withOpacity(0.5), width: 0.8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.zoom_in, size: 12, color: AppColors.cyanNeon),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Tap to Zoom',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 10,
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Document Filename Bar
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF071430),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFF183260), width: 1.0),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.image_outlined, size: 16, color: AppColors.goldLight),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        docName.isNotEmpty ? docName : 'Monthly_and_Weekly_Follow_Number.jpg',
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: const Color(0xFFC7D7F0),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // Action Buttons: Replace, Delete, Save
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  if (constraints.maxWidth < 460) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: AdminButton(
-                                text: '🔄 Replace Image',
-                                isSecondary: true,
-                                isSmall: true,
-                                onPressed: () => controller.replaceFollowImage(keyName),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: AdminButton(
-                                text: '🗑️ Delete Image',
-                                isSecondary: true,
-                                isSmall: true,
-                                onPressed: () => controller.deleteFollowImage(keyName),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        AdminButton(
-                          text: '💾 Save Image',
-                          isSmall: true,
-                          width: double.infinity,
-                          onPressed: () => controller.saveFollowImage(keyName),
-                        ),
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(
-                        child: AdminButton(
-                          text: '🔄 Replace Image',
-                          isSecondary: true,
-                          isSmall: true,
-                          onPressed: () => controller.replaceFollowImage(keyName),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: AdminButton(
-                          text: '🗑️ Delete Image',
-                          isSecondary: true,
-                          isSmall: true,
-                          onPressed: () => controller.deleteFollowImage(keyName),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: AdminButton(
-                          text: '💾 Save Image',
-                          isSmall: true,
-                          onPressed: () => controller.saveFollowImage(keyName),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ] else ...[
-              // Upload Dropzone
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF050E24),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: const Color(0xFF1F417E),
-                    width: 1.2,
-                    style: BorderStyle.solid,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: const Color(0xFF0E224D),
-                        border: Border.all(color: AppColors.goldBorder, width: 1.2),
-                      ),
-                      child: const Icon(Icons.cloud_upload_outlined, color: AppColors.goldLight, size: 26),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Upload Image for $title',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Select an image (JPG, PNG, WebP) from device to upload to backend',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: const Color(0xFF8CA3C7),
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 14),
-                    AdminButton(
-                      text: '📤 Upload Image',
-                      isSmall: true,
-                      onPressed: () => controller.uploadFollowImage(keyName),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            // Multi-image Preview & Upload Gallery (supports 7+ images)
+            AdminSegmentImageGallery(
+              title: title,
+              defaultDocName: 'Monthly_and_Weekly_Follow_Number.jpg',
+              imageUrls: imageUrls,
+              docNames: docNames,
+              isUploading: isUploading,
+              uploadingLabel: 'Uploading & Synchronizing images...',
+              emptyTitle: 'Upload Images for $title',
+              emptySubtitle: 'Select one or multiple images (7+ supported — JPG, PNG, WebP)',
+              uploadButtonText: '📤 Upload Image',
+              replaceButtonText: '🔄 Replace Image',
+              deleteButtonText: '🗑️ Delete Image',
+              saveButtonText: '💾 Save Image',
+              onAddImages: () => controller.addFollowImages(keyName),
+              onReplaceAt: (idx) => controller.replaceFollowImageAt(keyName, idx),
+              onDeleteAt: (idx) => controller.deleteFollowImageAt(keyName, idx),
+              onDeleteAll: () => controller.deleteFollowImage(keyName),
+              onSave: () => controller.saveFollowImage(keyName),
+            ),
           ],
         ),
       );
     });
-  }
-
-  Widget _buildDynamicImage(String url, String title, String docName) {
-    if (url.trim().isEmpty) return _buildPlaceholderPreview(title, docName);
-    return SafeImageDisplay(
-      imagePath: url,
-      fit: BoxFit.contain,
-      placeholderBuilder: (context) => _buildPlaceholderPreview(title, docName),
-      errorBuilder: (context, error) => _buildPlaceholderPreview(title, docName),
-    );
-  }
-
-  Widget _buildPlaceholderPreview(String title, String docName) {
-    return Container(
-      color: const Color(0xFF040A1A),
-      alignment: Alignment.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.image_outlined, size: 40, color: Color(0xFF4A6590)),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            docName.isNotEmpty ? docName : 'Preview Image',
-            style: GoogleFonts.poppins(
-              fontSize: 10.5,
-              color: const Color(0xFF8CA3C7),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _buildSegmentFilterChip({

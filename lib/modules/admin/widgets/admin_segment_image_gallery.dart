@@ -165,22 +165,28 @@ class AdminSegmentImageGallery extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  AdminButton(
-                    text: '➕ Add Images',
-                    isSecondary: true,
-                    isSmall: true,
-                    onPressed: onAddImages,
+                  IntrinsicWidth(
+                    child: AdminButton(
+                      text: '➕ Add Images',
+                      isSecondary: true,
+                      isSmall: true,
+                      onPressed: onAddImages,
+                    ),
                   ),
-                  AdminButton(
-                    text: '🗑️ Clear All',
-                    isSecondary: true,
-                    isSmall: true,
-                    onPressed: onDeleteAll,
+                  IntrinsicWidth(
+                    child: AdminButton(
+                      text: '🗑️ Clear All',
+                      isSecondary: true,
+                      isSmall: true,
+                      onPressed: onDeleteAll,
+                    ),
                   ),
-                  AdminButton(
-                    text: saveButtonText,
-                    isSmall: true,
-                    onPressed: onSave,
+                  IntrinsicWidth(
+                    child: AdminButton(
+                      text: saveButtonText,
+                      isSmall: true,
+                      onPressed: onSave,
+                    ),
                   ),
                 ],
               ),

@@ -465,7 +465,7 @@ class AdminVipScreen extends StatelessWidget {
                                 ),
                               );
                               final helperText = Text(
-                                'Tap and enter any digit number (e.g. 7, 07, 782, 007, 0025). Changes update live in the mobile app upon clicking "Publish VIP".',
+                                'Tap and enter any number with digits 0-9 or * (e.g. 7, 753*, 1234*, 0025). Changes update live in the mobile app upon clicking "Publish VIP".',
                                 style: GoogleFonts.poppins(
                                   fontSize: 12,
                                   color: const Color(0xFFC7D7F0),

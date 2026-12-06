@@ -59,8 +59,8 @@ export class UpsertPredictionDto {
 
   @ApiProperty({ example: '9087' })
   @IsString()
-  @Matches(/^\d+(?:\s*,\s*\d+)*$/, {
-    message: 'todayFocus must contain numeric digits (comma-separated for multiple)',
+  @Matches(/^(?=.*\d)[\d*]+(?:\s*,\s*(?=.*\d)[\d*]+)*$/, {
+    message: 'todayFocus must contain digits (0-9) and optional * (comma-separated for multiple)',
   })
   todayFocus!: string;
 

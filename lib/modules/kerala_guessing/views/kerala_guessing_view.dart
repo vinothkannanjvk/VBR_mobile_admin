@@ -158,18 +158,19 @@ class KeralaGuessingView extends GetView<KeralaGuessingController> {
                             runSpacing: 8,
                             alignment: WrapAlignment.center,
                             children: controller.abcNumbersList.map((numberItem) {
-                              return Container(
+                              return ConstrainedBox(
                                 constraints: const BoxConstraints(minWidth: 54),
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  numberItem,
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.rajdhani(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 2.0,
-                                    color: Colors.white,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                  child: Text(
+                                    numberItem,
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.rajdhani(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 2.0,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               );
@@ -228,18 +229,19 @@ class KeralaGuessingView extends GetView<KeralaGuessingController> {
                             runSpacing: 8,
                             alignment: WrapAlignment.center,
                             children: controller.numbers4DList.map((numberItem) {
-                              return Container(
+                              return ConstrainedBox(
                                 constraints: const BoxConstraints(minWidth: 64),
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  numberItem,
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.rajdhani(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 1.5,
-                                    color: Colors.white,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                  child: Text(
+                                    numberItem,
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.rajdhani(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.5,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               );

@@ -230,21 +230,23 @@ class MptView extends GetView<MptController> {
                           ),
                           const SizedBox(height: 8),
                           Wrap(
-                            spacing: 14,
+                            spacing: 12,
                             runSpacing: 8,
                             alignment: WrapAlignment.center,
                             children: controller.baseNumbersList.map((numberItem) {
-                              return Container(
-                                constraints: const BoxConstraints(minWidth: 72),
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  numberItem,
-                                  style: GoogleFonts.rajdhani(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 2.0,
-                                    color: Colors.white,
+                              return ConstrainedBox(
+                                constraints: const BoxConstraints(minWidth: 64),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                                  child: Text(
+                                    numberItem,
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.rajdhani(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.5,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               );

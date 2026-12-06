@@ -716,8 +716,8 @@ class AdminController extends GetxController {
     if (clean.isEmpty) {
       return 'VIP number cannot be empty';
     }
-    if (!RegExp(r'^\d+$').hasMatch(clean)) {
-      return 'VIP number must contain only numeric digits';
+    if (!RegExp(r'^(?=.*\d)[\d*]+$').hasMatch(clean)) {
+      return 'VIP number must contain only digits (0-9) and optional *';
     }
     return null;
   }
@@ -2957,8 +2957,8 @@ class AdminController extends GetxController {
     if (trimmed.isEmpty) {
       return "Today's focus number cannot be empty";
     }
-    if (!RegExp(r'^\d+(?:\s*,\s*\d+)*$').hasMatch(trimmed)) {
-      return "Focus number must contain only numeric digits (comma-separated for multiple)";
+    if (!RegExp(r'^(?=.*\d)[\d*]+(?:\s*,\s*(?=.*\d)[\d*]+)*$').hasMatch(trimmed)) {
+      return "Focus number must contain only digits (0-9) and optional * (comma-separated for multiple)";
     }
     return null;
   }
@@ -2968,8 +2968,8 @@ class AdminController extends GetxController {
     if (trimmed.isEmpty) {
       return 'Number cannot be empty';
     }
-    if (!RegExp(r'^\d+$').hasMatch(trimmed)) {
-      return 'Must contain only numeric digits';
+    if (!RegExp(r'^(?=.*\d)[\d*]+$').hasMatch(trimmed)) {
+      return 'Must contain only digits (0-9) and optional *';
     }
     return null;
   }

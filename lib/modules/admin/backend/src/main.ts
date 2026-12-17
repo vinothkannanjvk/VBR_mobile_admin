@@ -12,6 +12,7 @@ import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.set('trust proxy', 1);
   const configService = app.get(ConfigService);
 
   const port = Number(configService.get<number>('PORT', 4000));
@@ -19,16 +20,19 @@ async function bootstrap() {
   const appName = configService.get<string>('APP_NAME', 'VBR');
   const appDisplayName = configService.get<string>('APP_DISPLAY_NAME', 'VBR');
   const localUploadDir = configService.get<string>('LOCAL_UPLOAD_DIR', './uploads');
+  const rawBasePath = configService.get<string>('BASE_PATH', '/vbr');
+  const cleanBasePath =
+    rawBasePath && rawBasePath !== '/' ? `/${rawBasePath.replace(/^\/+|\/+$/g, '')}` : '';
   const swaggerProdServer = configService.get<string>(
     'SWAGGER_PRODUCTION_SERVER_URL',
-    'https://app-service-api-c3hwa9dpeggseyb5.centralindia-01.azurewebsites.net/vbr',
+    `https://hfa.ryr.mybluehost.me${cleanBasePath}`,
   );
   const swaggerDirectServer = configService.get<string>(
     'SWAGGER_DIRECT_SERVER_URL',
-    'https://vbr-api.gentlerock-8d88694a.centralindia.azurecontainerapps.io',
+    `http://50.6.44.110${cleanBasePath}`,
   );
 
-  // Security & compression middleware
+  // Security & compression middleware (CSP disabled so Swagger works cleanly on HTTP and HTTPS)
   app.use(
     helmet({
       contentSecurityPolicy: false,
@@ -38,9 +42,12 @@ async function bootstrap() {
   app.use(compression());
 
   // Configurable CORS
-  const rawCors = configService.get<string>('CORS_ORIGINS', '*');
+  const rawCors = configService.get<string>(
+    'CORS_ORIGINS',
+    'https://hfa.ryr.mybluehost.me,http://50.6.44.110,https://50.6.44.110,http://hfa.ryr.mybluehost.me,http://localhost:3000,http://localhost:3002,http://localhost:4000,http://localhost:4002',
+  );
   const corsOrigins =
-    rawCors === '*'
+    rawCors.trim() === '*'
       ? true
       : rawCors
           .split(',')
@@ -103,8 +110,8 @@ async function bootstrap() {
       },
       'JWT-auth',
     )
-    .addServer(swaggerProdServer, 'Unified Gateway (/vbr)')
-    .addServer(swaggerDirectServer, 'Direct Azure Container App')
+    .addServer(swaggerProdServer, 'VPS HTTPS (/vbr)')
+    .addServer(swaggerDirectServer, 'VPS HTTP (/vbr)')
     .addServer(`http://localhost:${port}`, 'Local Development')
     .build();
 
@@ -116,10 +123,17 @@ async function bootstrap() {
     customSiteTitle: `${appDisplayName} API Docs`,
   });
 
-  // Convenience redirects for /docs and /swagger -> /api/docs
+  // Convenience redirects for /docs and /swagger -> <prefix>/api/docs
   const expressApp = app.getHttpAdapter().getInstance();
-  expressApp.get(['/docs', '/swagger'], (_req: Request, res: Response) => {
-    res.redirect(302, '/api/docs');
+  expressApp.get(['/docs', '/swagger'], (req: Request, res: Response) => {
+    const forwardedPrefix = req.headers['x-forwarded-prefix'];
+    const rawPrefix =
+      typeof forwardedPrefix === 'string' && forwardedPrefix.trim()
+        ? forwardedPrefix
+        : cleanBasePath;
+    const prefix =
+      rawPrefix && rawPrefix !== '/' ? `/${rawPrefix.replace(/^\/+|\/+$/g, '')}` : '';
+    res.redirect(302, `${prefix}/api/docs`);
   });
 
   // SPA fallback for Flutter Web Admin routes

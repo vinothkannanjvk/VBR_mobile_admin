@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../app/routes/admin_routes.dart';
@@ -15,7 +16,10 @@ class AdminLoginController extends GetxController {
 
   final formKey = GlobalKey<FormState>();
   final emailController = TextEditingController(text: 'admin@vbr.com');
-  final passwordController = TextEditingController(text: 'admin123');
+  // Keep password empty by default in production release builds; prefill only in non-release/dev runs.
+  final passwordController = TextEditingController(
+    text: kReleaseMode ? '' : 'Admin@123456789',
+  );
 
   final RxBool isPasswordVisible = false.obs;
   final RxBool isLoading = false.obs;

@@ -61,8 +61,9 @@ class AuthService extends GetxService {
         token: response.token ?? response.accessToken,
         refreshToken: response.refreshToken ?? currentRefreshToken,
       );
-    } else {
-      // If refresh failed (e.g. token expired), clear session data
+    } else if (response.isUnauthorized) {
+      // Only clear session when the backend explicitly rejects/revokes the token.
+      // Preserve saved login across offline launches, timeouts, or server cold starts.
       await sessionService.clearSession();
     }
     return response;

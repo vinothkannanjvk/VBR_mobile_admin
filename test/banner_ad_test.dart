@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:vbr/app/theme/app_theme.dart';
 import 'package:vbr/core/services/ad_service.dart';
+import 'package:vbr/core/services/network_connectivity_service.dart';
 import 'package:vbr/core/services/session_service.dart';
 import 'package:vbr/core/widgets/app_banner_ad_widget.dart';
 import 'package:vbr/core/widgets/background_scaffold.dart';
@@ -52,7 +55,13 @@ class MockBannerAdService implements IAdService {
   String get bannerAdUnitId => AdService.androidBannerTestId;
 
   @override
+  String get rewardedAdUnitId => AdService.androidRewardedTestId;
+
+  @override
   bool get isInterstitialLoaded => false;
+
+  @override
+  bool get isRewardedLoaded => false;
 
   @override
   Future<void> initialize() async {}
@@ -62,6 +71,17 @@ class MockBannerAdService implements IAdService {
 
   @override
   void showInterstitialAd({required VoidCallback onComplete}) {
+    onComplete();
+  }
+
+  @override
+  void loadRewardedAd() {}
+
+  @override
+  void showRewardedAd({
+    required VoidCallback onComplete,
+    void Function(RewardItem reward)? onUserEarnedReward,
+  }) {
     onComplete();
   }
 
@@ -101,17 +121,22 @@ void main() {
   });
 
   group('1. AdMob Banner Configuration & Unit Tests', () {
-    test('AdService contains official Google test ad unit IDs for Banner Ads', () {
+    test('AdService configures production Android Banner Ad Unit ID and iOS fallback', () {
+      expect(AdService.admobAppId, 'ca-app-pub-5842635374091990~3642784302');
+      expect(AdService.androidBannerProdId, 'ca-app-pub-5842635374091990/9962322637');
       expect(AdService.androidBannerTestId, 'ca-app-pub-3940256099942544/6300978111');
       expect(AdService.iosBannerTestId, 'ca-app-pub-3940256099942544/2934735716');
     });
 
-    test('AdService returns correct banner unit ID based on platform', () {
-      final adService = AdService();
+    test('AdService returns correct banner unit ID based on platform and build mode', () {
+      final debugAdService = AdService(useProductionAdUnits: false);
+      final prodAdService = AdService(useProductionAdUnits: true);
       if (defaultTargetPlatform == TargetPlatform.iOS) {
-        expect(adService.bannerAdUnitId, equals(AdService.iosBannerTestId));
+        expect(debugAdService.bannerAdUnitId, equals(AdService.iosBannerTestId));
+        expect(prodAdService.bannerAdUnitId, equals(AdService.iosBannerTestId));
       } else {
-        expect(adService.bannerAdUnitId, equals(AdService.androidBannerTestId));
+        expect(debugAdService.bannerAdUnitId, equals(AdService.androidBannerTestId));
+        expect(prodAdService.bannerAdUnitId, equals(AdService.androidBannerProdId));
       }
     });
 
@@ -370,4 +395,132 @@ void main() {
       expect(find.byType(AppBannerAdWidget), findsOneWidget);
     });
   });
+
+  group('3. Banner Ad Lifecycle & Route Navigation Tests', () {
+    testWidgets('AppBannerAdWidget handles background/foreground and route push/pop safely', (tester) async {
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.darkTheme,
+          navigatorObservers: [appBannerRouteObserver],
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const Scaffold(
+                            body: AppBannerAdWidget(),
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('PushRoute'),
+                  ),
+                  const AppBannerAdWidget(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Simulate app background and foreground transitions
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+
+      // Simulate forward navigation covering first route and popping back
+      await tester.tap(find.text('PushRoute'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBannerAdWidget), findsOneWidget);
+
+      Navigator.of(tester.element(find.byType(AppBannerAdWidget))).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(AppBannerAdWidget), findsOneWidget);
+    });
+
+    test('diagnoseLoadError maps AdMob no-fill, approval, network, and config errors clearly', () {
+      expect(
+        AppBannerAdWidget.diagnoseLoadError(
+          LoadAdError(3, 'com.google.android.gms.ads', 'Account not approved yet.', null),
+        ),
+        contains('pending approval'),
+      );
+      expect(
+        AppBannerAdWidget.diagnoseLoadError(
+          LoadAdError(3, 'com.google.android.gms.ads', 'No fill.', null),
+        ),
+        contains('No-fill'),
+      );
+      expect(
+        AppBannerAdWidget.diagnoseLoadError(
+          LoadAdError(2, 'com.google.android.gms.ads', 'Network Error', null),
+        ),
+        contains('Network connectivity'),
+      );
+      expect(
+        AppBannerAdWidget.diagnoseLoadError(
+          LoadAdError(0, 'com.google.android.gms.ads', 'Internal error.', null),
+        ),
+        contains('Internal AdMob'),
+      );
+      expect(
+        AppBannerAdWidget.diagnoseLoadError(
+          LoadAdError(1, 'com.google.android.gms.ads', 'Invalid request', null),
+        ),
+        contains('Invalid ad request'),
+      );
+      expect(
+        AppBannerAdWidget.diagnoseLoadError(
+          LoadAdError(8, 'com.google.android.gms.ads', 'App ID missing', null),
+        ),
+        contains('App ID'),
+      );
+    });
+
+    testWidgets('AppBannerAdWidget reacts cleanly to network disconnect and reconnect events', (tester) async {
+      final controller = StreamController<bool>.broadcast();
+      final fakeNet = _FakeConnectivityService(controller.stream);
+      addTearDown(controller.close);
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.darkTheme,
+          navigatorObservers: [appBannerRouteObserver],
+          home: Scaffold(
+            body: AppBannerAdWidget(
+              adService: mockAdService,
+              connectivityService: fakeNet,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.add(false);
+      await tester.pump();
+      controller.add(true);
+      await tester.pump();
+
+      expect(find.byType(AppBannerAdWidget), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+class _FakeConnectivityService implements INetworkConnectivityService {
+  final Stream<bool> _stream;
+  bool connected = true;
+
+  _FakeConnectivityService(this._stream);
+
+  @override
+  Stream<bool> get onConnectivityChanged => _stream;
+
+  @override
+  Future<bool> isConnected() async => connected;
 }

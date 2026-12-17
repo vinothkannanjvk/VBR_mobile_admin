@@ -18,7 +18,7 @@ class LogoutController extends GetxController {
       if (Get.isDialogOpen ?? false) {
         Get.back();
       }
-      Get.offAllNamed(AppRoutes.login);
+      Get.offAllNamed(AppRoutes.welcome);
     } finally {
       isLoading.value = false;
     }

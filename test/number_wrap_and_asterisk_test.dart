@@ -180,13 +180,13 @@ void main() {
       await adminCtrl.loadPredictions();
       await adminCtrl.loadVipNumbers();
 
-      // Valid asterisk values
-      for (final valid in ['7531*', '753*', '1234*', '0025*', '*99']) {
+      // Valid asterisk values including mid-asterisk and leading zero with asterisk
+      for (final valid in ['753*', '7531*', '12*34', '0123*', '1234*', '0025*', '*99']) {
         expect(adminCtrl.validatePredictionNumber(valid), isNull, reason: 'Failed for $valid');
         expect(adminCtrl.validateVipNumber(valid), isNull, reason: 'VIP failed for $valid');
         expect(adminCtrl.validateTodayFocus(valid), isNull, reason: 'Focus failed for $valid');
       }
-      expect(adminCtrl.validateTodayFocus('753*, 1234*, 0025*'), isNull);
+      expect(adminCtrl.validateTodayFocus('753*, 12*34, 0123*'), isNull);
 
       // Invalid values rejected
       for (final invalid in ['', '***', 'ABC', '753-', '12 34']) {

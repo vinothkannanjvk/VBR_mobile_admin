@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:vbr/app/routes/admin_routes.dart';
 import 'package:vbr/core/services/admin_session_service.dart';
 import 'package:vbr/main.dart';
+import 'package:vbr/modules/admin/auth/controllers/admin_login_controller.dart';
 import 'package:vbr/modules/admin/auth/views/admin_login_view.dart';
 import 'package:vbr/modules/admin/views/admin_panel_view.dart';
 import 'package:vbr/modules/splash/views/splash_view.dart';
@@ -64,7 +65,11 @@ void main() {
 
     expect(find.byType(AdminLoginView), findsOneWidget);
 
-    // Submit prefilled admin credentials (admin@vbr.com / admin123)
+    // Submit prefilled admin credentials (admin@vbr.com / Admin@123456789)
+    final adminLoginController = Get.find<AdminLoginController>();
+    expect(adminLoginController.emailController.text, 'admin@vbr.com');
+    expect(adminLoginController.passwordController.text, 'Admin@123456789');
+
     final signInBtn = find.text('Sign In to Admin Panel');
     expect(signInBtn, findsOneWidget);
 

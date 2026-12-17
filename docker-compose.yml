@@ -1,0 +1,70 @@
+services:
+  vbr-postgres:
+    image: postgres:16-alpine
+    container_name: vbr-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vbr}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-vbr_db}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - vbr_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vbr} -d ${POSTGRES_DB:-vbr_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  vbr-api:
+    build:
+      context: ./lib/modules/admin/backend
+      dockerfile: Dockerfile
+    container_name: vbr-api
+    restart: unless-stopped
+    depends_on:
+      vbr-postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4002:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      API_PREFIX: ${API_PREFIX:-api/v1}
+      BASE_PATH: ${BASE_PATH:-/vbr}
+      APP_NAME: ${APP_NAME:-VBR}
+      APP_DISPLAY_NAME: ${APP_DISPLAY_NAME:-VBR - 3D & 4D Prediction Analyst}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vbr}:${POSTGRES_PASSWORD}@vbr-postgres:5432/${POSTGRES_DB:-vbr_db}?schema=public
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-15m}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in .env}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://hfa.ryr.mybluehost.me,http://50.6.44.110}
+      SWAGGER_PRODUCTION_SERVER_URL: ${SWAGGER_PRODUCTION_SERVER_URL:-https://hfa.ryr.mybluehost.me/vbr}
+      SWAGGER_DIRECT_SERVER_URL: ${SWAGGER_DIRECT_SERVER_URL:-http://50.6.44.110/vbr}
+      THROTTLE_TTL_MS: ${THROTTLE_TTL_MS:-60000}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-120}
+      LOCAL_UPLOAD_DIR: ${LOCAL_UPLOAD_DIR:-./uploads}
+      AZURE_BLOB_STORAGE_CONNECTION_STRING: ${AZURE_BLOB_STORAGE_CONNECTION_STRING:-}
+      AZURE_BLOB_CONTAINER_NAME: ${AZURE_BLOB_CONTAINER_NAME:-vbr-uploads}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-}
+    volumes:
+      - vbr_uploads:/app/uploads
+
+  vbr-app:
+    build:
+      context: .
+      dockerfile: lib/modules/admin/Dockerfile.web
+    container_name: vbr-app
+    restart: unless-stopped
+    depends_on:
+      vbr-api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3002:3000"
+
+volumes:
+  vbr_pgdata:
+  vbr_uploads:

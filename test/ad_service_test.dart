@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:vbr/app/routes/app_pages.dart';
 import 'package:vbr/app/theme/app_theme.dart';
 import 'package:vbr/core/services/ad_service.dart';
@@ -25,8 +26,10 @@ import 'package:vbr/modules/select_country/views/select_country_view.dart';
 class MockAdService implements IAdService {
   bool isInitialized = false;
   bool isAdLoaded = false;
+  bool isRewardLoaded = false;
   int loadCallCount = 0;
   int showCallCount = 0;
+  int rewardedShowCallCount = 0;
   bool shouldSimulateAdAvailable = true;
 
   @override
@@ -36,7 +39,13 @@ class MockAdService implements IAdService {
   String get bannerAdUnitId => 'ca-app-pub-3940256099942544/6300978111';
 
   @override
+  String get rewardedAdUnitId => AdService.androidRewardedTestId;
+
+  @override
   bool get isInterstitialLoaded => isAdLoaded;
+
+  @override
+  bool get isRewardedLoaded => isRewardLoaded;
 
   @override
   Future<void> initialize() async {
@@ -48,6 +57,14 @@ class MockAdService implements IAdService {
     loadCallCount++;
     if (shouldSimulateAdAvailable) {
       isAdLoaded = true;
+    }
+  }
+
+  @override
+  void loadRewardedAd() {
+    loadCallCount++;
+    if (shouldSimulateAdAvailable) {
+      isRewardLoaded = true;
     }
   }
 
@@ -65,8 +82,25 @@ class MockAdService implements IAdService {
   }
 
   @override
+  void showRewardedAd({
+    required VoidCallback onComplete,
+    void Function(RewardItem reward)? onUserEarnedReward,
+  }) {
+    showCallCount++;
+    rewardedShowCallCount++;
+    if (isRewardLoaded) {
+      isRewardLoaded = false;
+      onUserEarnedReward?.call(RewardItem(1, 'VIP'));
+      onComplete();
+    } else {
+      onComplete();
+    }
+  }
+
+  @override
   void dispose() {
     isAdLoaded = false;
+    isRewardLoaded = false;
   }
 }
 
@@ -74,6 +108,7 @@ class MockAdService implements IAdService {
 class DelayedMockAdService implements IAdService {
   int loadCallCount = 0;
   int showCallCount = 0;
+  int rewardedShowCallCount = 0;
   VoidCallback? _onDismiss;
 
   @override
@@ -83,7 +118,13 @@ class DelayedMockAdService implements IAdService {
   String get bannerAdUnitId => 'ca-app-pub-3940256099942544/6300978111';
 
   @override
+  String get rewardedAdUnitId => AdService.androidRewardedTestId;
+
+  @override
   bool get isInterstitialLoaded => true;
+
+  @override
+  bool get isRewardedLoaded => true;
 
   @override
   Future<void> initialize() async {}
@@ -94,8 +135,23 @@ class DelayedMockAdService implements IAdService {
   }
 
   @override
+  void loadRewardedAd() {
+    loadCallCount++;
+  }
+
+  @override
   void showInterstitialAd({required VoidCallback onComplete}) {
     showCallCount++;
+    _onDismiss = onComplete;
+  }
+
+  @override
+  void showRewardedAd({
+    required VoidCallback onComplete,
+    void Function(RewardItem reward)? onUserEarnedReward,
+  }) {
+    showCallCount++;
+    rewardedShowCallCount++;
     _onDismiss = onComplete;
   }
 
@@ -144,9 +200,9 @@ void main() {
       todayFocus: '3140',
       abcNumbers: ['140'],
     ));
-    Get.put<PredictionRepository>(repository);
-    Get.put<ResultsRepository>(ResultsRepository(provider: ResultsProvider()));
-    Get.put<SessionService>(SessionService());
+    Get.put<PredictionRepository>(repository, permanent: true);
+    Get.put<ResultsRepository>(ResultsRepository(provider: ResultsProvider()), permanent: true);
+    Get.put<SessionService>(SessionService(), permanent: true);
   });
 
   tearDown(() {
@@ -154,24 +210,47 @@ void main() {
   });
 
   group('AdService Unit & Configuration Tests', () {
-    test('AdService contains official Google test ad unit IDs for Interstitial Video', () {
+    test('AdService configures production AdMob App ID and Banner/Interstitial/Rewarded unit IDs', () {
+      expect(AdService.admobAppId, 'ca-app-pub-5842635374091990~3642784302');
+      expect(AdService.androidBannerProdId, 'ca-app-pub-5842635374091990/9962322637');
+      expect(AdService.androidInterstitialProdId, 'ca-app-pub-5842635374091990/5634522826');
+      expect(AdService.androidRewardedProdId, 'ca-app-pub-5842635374091990/8037711927');
+
       expect(AdService.androidInterstitialVideoTestId, 'ca-app-pub-3940256099942544/8691691433');
       expect(AdService.iosInterstitialVideoTestId, 'ca-app-pub-3940256099942544/5135589807');
       expect(AdService.androidInterstitialTestId, 'ca-app-pub-3940256099942544/1033173712');
       expect(AdService.iosInterstitialTestId, 'ca-app-pub-3940256099942544/4411468910');
+      expect(AdService.androidRewardedTestId, 'ca-app-pub-3940256099942544/5224354917');
+      expect(AdService.androidNativeTestId, 'ca-app-pub-3940256099942544/2247696110');
+
+      final defaultService = AdService();
+      expect(defaultService.bannerAdUnitId, AdService.androidBannerTestId);
+      expect(defaultService.interstitialAdUnitId, AdService.androidInterstitialVideoTestId);
+      expect(defaultService.rewardedAdUnitId, AdService.androidRewardedTestId);
+      expect(defaultService.nativeAdUnitId, AdService.androidNativeTestId);
+
+      final debugService = AdService(useProductionAdUnits: false);
+      expect(debugService.bannerAdUnitId, AdService.androidBannerTestId);
+      expect(debugService.interstitialAdUnitId, AdService.androidInterstitialVideoTestId);
+      expect(debugService.rewardedAdUnitId, AdService.androidRewardedTestId);
+      expect(debugService.nativeAdUnitId, AdService.androidNativeTestId);
+
+      final prodService = AdService(useProductionAdUnits: true);
+      expect(prodService.bannerAdUnitId, AdService.androidBannerProdId);
+      expect(prodService.interstitialAdUnitId, AdService.androidInterstitialProdId);
+      expect(prodService.rewardedAdUnitId, AdService.androidRewardedProdId);
     });
 
-    test('AdService executes onComplete callback directly when ad is not available', () {
+    test('AdService executes onComplete callback directly when ads are disabled', () {
       final adService = AdService();
-      bool callbackExecuted = false;
+      bool interstitialDone = false;
+      bool rewardedDone = false;
 
-      adService.showInterstitialAd(
-        onComplete: () {
-          callbackExecuted = true;
-        },
-      );
+      adService.showInterstitialAd(onComplete: () => interstitialDone = true);
+      adService.showRewardedAd(onComplete: () => rewardedDone = true);
 
-      expect(callbackExecuted, isTrue);
+      expect(interstitialDone, isTrue);
+      expect(rewardedDone, isTrue);
     });
   });
 
@@ -258,7 +337,7 @@ void main() {
   });
 
   group('VIP Number Button AdMob Interstitial Tests - Malaysia (MptController)', () {
-    test('Preloads interstitial ad on onInit', () {
+    test('Preloads interstitial and rewarded ads on onInit', () {
       final mockAds = MockAdService();
       final controller = MptController(
         repository: Get.find<PredictionRepository>(),
@@ -266,8 +345,9 @@ void main() {
       );
 
       controller.onInit();
-      expect(mockAds.loadCallCount, 1);
+      expect(mockAds.loadCallCount, 2);
       expect(mockAds.isAdLoaded, isTrue);
+      expect(mockAds.isRewardLoaded, isTrue);
     });
 
     test('Clicking VIP Number button displays interstitial ad and updates session to Malaysia', () {
@@ -327,7 +407,7 @@ void main() {
   });
 
   group('VIP Number Button AdMob Interstitial Tests - Singapore (PoolController)', () {
-    test('Preloads interstitial ad on onInit', () {
+    test('Preloads interstitial and rewarded ads on onInit', () {
       final mockAds = MockAdService();
       final controller = PoolController(
         repository: Get.find<PredictionRepository>(),
@@ -335,8 +415,9 @@ void main() {
       );
 
       controller.onInit();
-      expect(mockAds.loadCallCount, 1);
+      expect(mockAds.loadCallCount, 2);
       expect(mockAds.isAdLoaded, isTrue);
+      expect(mockAds.isRewardLoaded, isTrue);
     });
 
     test('Clicking VIP Number button displays interstitial ad and updates session to Singapore', () {
@@ -379,7 +460,7 @@ void main() {
   });
 
   group('VIP Number Button AdMob Interstitial Tests - India (KeralaGuessingController)', () {
-    test('Preloads interstitial ad on onInit', () {
+    test('Preloads interstitial and rewarded ads on onInit', () {
       final mockAds = MockAdService();
       final controller = KeralaGuessingController(
         repository: Get.find<PredictionRepository>(),
@@ -387,8 +468,9 @@ void main() {
       );
 
       controller.onInit();
-      expect(mockAds.loadCallCount, 1);
+      expect(mockAds.loadCallCount, 2);
       expect(mockAds.isAdLoaded, isTrue);
+      expect(mockAds.isRewardLoaded, isTrue);
     });
 
     test('Clicking VIP Number button displays interstitial ad and updates session to India', () {
@@ -501,6 +583,7 @@ void main() {
 
       // Ad should have been displayed
       expect(mockAds.showCallCount, 1);
+      expect(mockAds.rewardedShowCallCount, 1);
       final session = Get.find<SessionService>();
       expect(session.selectedCountry.value, 'malaysia');
 
@@ -540,6 +623,7 @@ void main() {
 
       // Ad should have been displayed
       expect(mockAds.showCallCount, 1);
+      expect(mockAds.rewardedShowCallCount, 1);
       final session = Get.find<SessionService>();
       expect(session.selectedCountry.value, 'singapore');
 
@@ -592,6 +676,7 @@ void main() {
 
       // Ad should have been displayed
       expect(mockAds.showCallCount, 1);
+      expect(mockAds.rewardedShowCallCount, 1);
       final session = Get.find<SessionService>();
       expect(session.selectedCountry.value, 'india');
 
@@ -638,6 +723,7 @@ void main() {
 
       // Ad should have been displayed
       expect(mockAds.showCallCount, 1);
+      expect(mockAds.rewardedShowCallCount, 0);
       final session = Get.find<SessionService>();
       expect(session.selectedCountry.value, 'malaysia');
 
@@ -683,8 +769,11 @@ void main() {
 
       // Ad should have been displayed
       expect(mockAds.showCallCount, 1);
+      expect(mockAds.rewardedShowCallCount, 0);
       final session = Get.find<SessionService>();
       expect(session.selectedCountry.value, 'singapore');
+
+      // Monthly Follow view should be rendered
 
       // Monthly Follow view should be rendered
       expect(find.text('Monthly Follow Number'), findsWidgets);
@@ -862,6 +951,131 @@ void main() {
       // Dismiss ad
       mockAds.dismissAd();
       expect(controller.isNavigating.value, isFalse);
+    });
+  });
+
+  group('AdMob Lifecycle, Result & Proof, and Repeated Navigation Regression Tests', () {
+    test('AdService handles AppLifecycleState.resumed and dispose cleanly without crashing', () {
+      final adService = AdService();
+      adService.onInit();
+      adService.didChangeAppLifecycleState(AppLifecycleState.paused);
+      adService.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      adService.onClose();
+      expect(adService.isInterstitialLoaded, isFalse);
+      expect(adService.isRewardedLoaded, isFalse);
+    });
+
+    test('SelectCountryController onSelectResultProof displays interstitial video ad and preloads next ad', () {
+      final mockAds = MockAdService();
+      final controller = SelectCountryController(adService: mockAds);
+
+      controller.onInit();
+      expect(mockAds.loadCallCount, 1);
+
+      controller.onSelectResultProof();
+      expect(mockAds.showCallCount, 1);
+      expect(mockAds.loadCallCount, 2);
+      expect(mockAds.isAdLoaded, isTrue);
+      expect(controller.isNavigating.value, isFalse);
+    });
+
+    test('Repeated navigation triggers fresh interstitial/rewarded preloads after every dismissal', () {
+      final mockAds = MockAdService();
+      final mptCtrl = MptController(
+        repository: Get.find<PredictionRepository>(),
+        adService: mockAds,
+      );
+      mptCtrl.onInit();
+      final initialLoads = mockAds.loadCallCount;
+
+      mptCtrl.goToVipWatch();
+      mptCtrl.goToMonthlyFollow();
+      mptCtrl.goToVipWatch();
+
+      expect(mockAds.rewardedShowCallCount, 2);
+      expect(mockAds.showCallCount, 3);
+      expect(mockAds.loadCallCount, initialLoads + 3);
+      expect(mptCtrl.isNavigating.value, isFalse);
+    });
+
+    test('Unavailable ads never block ResultProof, Pool, or Kerala navigation and RewardItem callback fires when rewarded', () {
+      final failingAds = MockAdService()..shouldSimulateAdAvailable = false;
+      final selectCtrl = SelectCountryController(adService: failingAds);
+      final poolCtrl = PoolController(
+        repository: Get.find<PredictionRepository>(),
+        adService: failingAds,
+      );
+      final kgCtrl = KeralaGuessingController(
+        repository: Get.find<PredictionRepository>(),
+        adService: failingAds,
+      );
+
+      selectCtrl.onSelectResultProof();
+      poolCtrl.goToVipWatch();
+      poolCtrl.goToMonthlyFollow();
+      kgCtrl.goToVipWatch();
+      kgCtrl.goToMonthlyFollow();
+
+      expect(selectCtrl.isNavigating.value, isFalse);
+      expect(poolCtrl.isNavigating.value, isFalse);
+      expect(kgCtrl.isNavigating.value, isFalse);
+
+      // Verify RewardItem forwarding when a rewarded ad completes
+      final readyAds = MockAdService()..isRewardLoaded = true;
+      RewardItem? earned;
+      bool completed = false;
+      readyAds.showRewardedAd(
+        onUserEarnedReward: (reward) => earned = reward,
+        onComplete: () => completed = true,
+      );
+      expect(earned?.amount, 1);
+      expect(earned?.type, 'VIP');
+      expect(completed, isTrue);
+    });
+
+    test('AdService.diagnoseAdError categorizes AdMob server approval, policy limit, no-fill, and network errors', () {
+      expect(
+        AdService.diagnoseAdError(
+          LoadAdError(3, 'com.google.android.gms.ads', 'Account not approved yet.', null),
+        ),
+        contains('pending approval'),
+      );
+      expect(
+        AdService.diagnoseAdError(
+          LoadAdError(3, 'com.google.android.gms.ads', 'Ad serving limit placed', null),
+        ),
+        contains('restriction'),
+      );
+      expect(
+        AdService.diagnoseAdError(
+          LoadAdError(3, 'com.google.android.gms.ads', 'No fill.', null),
+        ),
+        contains('No-fill'),
+      );
+      expect(
+        AdService.diagnoseAdError(
+          LoadAdError(2, 'com.google.android.gms.ads', 'Network Error', null),
+        ),
+        contains('Network connectivity'),
+      );
+      expect(
+        AdService.diagnoseAdError(
+          LoadAdError(0, 'com.google.android.gms.ads', 'Internal error.', null),
+        ),
+        contains('Internal AdMob'),
+      );
+      expect(
+        AdService.diagnoseAdError(
+          LoadAdError(1, 'com.google.android.gms.ads', 'Invalid request', null),
+        ),
+        contains('Invalid ad request'),
+      );
+      expect(
+        AdService.diagnoseAdError(
+          LoadAdError(8, 'com.google.android.gms.ads', 'Missing App ID', null),
+        ),
+        contains('App ID'),
+      );
     });
   });
 }

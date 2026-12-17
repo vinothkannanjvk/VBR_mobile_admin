@@ -209,10 +209,10 @@ class KeralaGuessingScreen extends StatelessWidget {
                       ? Get.find<IAdService>()
                       : (Get.isRegistered<AdService>() ? Get.find<AdService>() : null);
                   if (adService != null) {
-                    adService.showInterstitialAd(
+                    adService.showRewardedAd(
                       onComplete: () {
                         Navigator.pushNamed(context, '/vip-watch', arguments: {'country': 'india'});
-                        adService.loadInterstitialAd();
+                        adService.loadRewardedAd();
                       },
                     );
                   } else {

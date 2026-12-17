@@ -23,9 +23,24 @@ class SplashController extends GetxController {
   }
 
   void _startTimer() {
-    _timer = Timer(const Duration(milliseconds: 3000), () {
+    if (!sessionService.isLoggedIn.value) {
+      sessionService.restoreSession();
+    }
+    _timer = Timer(const Duration(milliseconds: 1200), () {
       navigateNext();
     });
+  }
+
+  Future<void> _refreshTokenInBackground() async {
+    if (!Get.isRegistered<AuthService>()) return;
+    final token = sessionService.refreshToken.value;
+    if (token == null || token.isEmpty) return;
+    try {
+      final refreshRes = await Get.find<AuthService>().refreshToken();
+      if (refreshRes.isUnauthorized && !sessionService.isLoggedIn.value) {
+        Get.offAllNamed(AppRoutes.welcome);
+      }
+    } catch (_) {}
   }
 
   Future<void> navigateNext() async {
@@ -38,24 +53,8 @@ class SplashController extends GetxController {
       }
 
       if (sessionService.isLoggedIn.value) {
-        if (Get.isRegistered<AuthService>() &&
-            sessionService.refreshToken.value != null &&
-            sessionService.refreshToken.value!.isNotEmpty) {
-          final authService = Get.find<AuthService>();
-          final refreshRes = await authService.refreshToken();
-          if (!refreshRes.success && !sessionService.isLoggedIn.value) {
-            // Token expired and cannot be restored, redirect to login
-            Get.offAllNamed(AppRoutes.login);
-            return;
-          }
-        }
-
-        final savedRoute = sessionService.savedCountryRoute;
-        if (savedRoute != null) {
-          Get.offAllNamed(savedRoute);
-        } else {
-          Get.offAllNamed(AppRoutes.selectCountry);
-        }
+        Get.offAllNamed(AppRoutes.selectCountry);
+        unawaited(_refreshTokenInBackground());
       } else {
         Get.offNamed(AppRoutes.welcome);
       }

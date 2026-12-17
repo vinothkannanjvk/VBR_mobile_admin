@@ -1,13 +1,19 @@
 # ==============================================================================
-# Production Nginx Dockerfile for VBR Flutter Web Admin Panel
-# Expects `build/web` to be built beforehand via `flutter build web --release`
+# Production Nginx Dockerfile for VBR Flutter Web Admin Panel (/vbr)
+# Serves the pre-built /vbr Flutter Web bundle as non-root `nginx` user.
 # ==============================================================================
 FROM nginx:1.27-alpine
 
 COPY lib/modules/admin/nginx.web.conf /etc/nginx/conf.d/default.conf
-COPY build/web /usr/share/nginx/html
+COPY lib/modules/admin/backend/public /usr/share/nginx/html
+
+RUN chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx /var/log/nginx /etc/nginx/conf.d \
+ && touch /var/run/nginx.pid \
+ && chown nginx:nginx /var/run/nginx.pid
+
+USER nginx
 
 EXPOSE 3000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:3000/health || exit 1
+  CMD wget -qO- http://127.0.0.1:3000/health || exit 1

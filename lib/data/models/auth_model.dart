@@ -153,6 +153,7 @@ class AuthResponse {
   final String? token;
   final String? accessToken;
   final String? refreshToken;
+  final bool isUnauthorized;
 
   const AuthResponse({
     required this.success,
@@ -161,6 +162,7 @@ class AuthResponse {
     this.token,
     this.accessToken,
     this.refreshToken,
+    this.isUnauthorized = false,
   });
 
   factory AuthResponse.success({
@@ -182,10 +184,12 @@ class AuthResponse {
 
   factory AuthResponse.failure({
     required String message,
+    bool isUnauthorized = false,
   }) {
     return AuthResponse(
       success: false,
       message: message,
+      isUnauthorized: isUnauthorized,
     );
   }
 }

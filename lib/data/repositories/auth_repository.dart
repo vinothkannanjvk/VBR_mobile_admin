@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import '../../core/services/api_service.dart';
 import '../../modules/admin/controllers/admin_controller.dart';
@@ -132,6 +133,21 @@ class AuthRepository implements IAuthRepository {
     return (raw: raw, body: body, success: success);
   }
 
+  AuthResponse _connectionFailure(
+    String operation, {
+    Response? res,
+    Object? error,
+    String fallback =
+        'Unable to connect to server. Please check your internet connection and try again.',
+  }) {
+    debugPrint(
+      '[AuthRepository] $operation failed: status=${res?.statusCode}, statusText=${res?.statusText}, error=$error',
+    );
+    return AuthResponse.failure(
+      message: ApiService.classifyConnectionError(res, fallback: fallback),
+    );
+  }
+
   void _syncWithAdmin(AdminUserActivityItem activityItem) {
     if (Get.isRegistered<IAdminRepository>()) {
       final adminRepo = Get.find<IAdminRepository>();
@@ -201,13 +217,9 @@ class AuthRepository implements IAuthRepository {
             );
           }
         }
-        return AuthResponse.failure(
-          message: 'Unable to connect to server. Please check your internet connection and try again.',
-        );
-      } catch (_) {
-        return AuthResponse.failure(
-          message: 'Unable to connect to server. Please check your internet connection and try again.',
-        );
+        return _connectionFailure('login', res: res);
+      } catch (e) {
+        return _connectionFailure('login', error: e);
       }
     }
 
@@ -303,13 +315,9 @@ class AuthRepository implements IAuthRepository {
             );
           }
         }
-        return AuthResponse.failure(
-          message: 'Unable to connect to server. Please check your internet connection and try again.',
-        );
-      } catch (_) {
-        return AuthResponse.failure(
-          message: 'Unable to connect to server. Please check your internet connection and try again.',
-        );
+        return _connectionFailure('register', res: res);
+      } catch (e) {
+        return _connectionFailure('register', error: e);
       }
     }
 
@@ -385,6 +393,12 @@ class AuthRepository implements IAuthRepository {
                 raw,
                 ApiService.extractErrorMessage(body, 'Token refresh failed'),
               ),
+              isUnauthorized: res.statusCode == 401 || res.statusCode == 403,
+            );
+          } else if (res.statusCode == 401 || res.statusCode == 403) {
+            return AuthResponse.failure(
+              message: 'Session expired. Please login again.',
+              isUnauthorized: true,
             );
           }
         }
@@ -476,12 +490,16 @@ class AuthRepository implements IAuthRepository {
             );
           }
         }
-        return AuthResponse.failure(
-          message: 'Unable to connect to server. Please try again.',
+        return _connectionFailure(
+          'forgotPassword',
+          res: res,
+          fallback: 'Unable to connect to server. Please try again.',
         );
-      } catch (_) {
-        return AuthResponse.failure(
-          message: 'Unable to connect to server. Please try again.',
+      } catch (e) {
+        return _connectionFailure(
+          'forgotPassword',
+          error: e,
+          fallback: 'Unable to connect to server. Please try again.',
         );
       }
     }

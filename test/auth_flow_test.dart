@@ -19,6 +19,7 @@ import 'package:vbr/data/repositories/results_repository.dart';
 import 'package:vbr/modules/auth/views/login_view.dart';
 import 'package:vbr/modules/country_home/views/country_home_view.dart';
 import 'package:vbr/modules/select_country/views/select_country_view.dart';
+import 'package:vbr/modules/welcome/views/welcome_view.dart';
 
 class _TestAuthBackendApi implements IApiService {
   final Map<String, Map<String, dynamic>> _usersByEmail = {};
@@ -427,7 +428,7 @@ void main() {
     expect(find.byType(LoginView), findsOneWidget);
   });
 
-  testWidgets('Splash Screen auto-navigates to previously selected Country Home if logged in', (WidgetTester tester) async {
+  testWidgets('Splash Screen auto-navigates directly to Select Country if logged in', (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -445,15 +446,15 @@ void main() {
       ),
     );
 
-    // Advance splash timer (3 seconds)
-    await tester.pump(const Duration(milliseconds: 3100));
+    // Advance splash timer
+    await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
 
-    // Direct navigation to India Home!
-    expect(Get.currentRoute, AppRoutes.indiaHome);
+    // Direct navigation to Select Country without Login flash!
+    expect(Get.currentRoute, AppRoutes.selectCountry);
   });
 
-  testWidgets('Logout clears session and navigates to Login Screen', (WidgetTester tester) async {
+  testWidgets('Logout clears session and navigates to Welcome Screen', (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -478,9 +479,9 @@ void main() {
     await tester.tap(logoutBtn);
     await tester.pumpAndSettle();
 
-    // Session cleared and navigated to Login Screen
+    // Session cleared and navigated to Welcome Screen
     expect(sessionService.isLoggedIn.value, isFalse);
-    expect(Get.currentRoute, AppRoutes.login);
-    expect(find.byType(LoginView), findsOneWidget);
+    expect(Get.currentRoute, AppRoutes.welcome);
+    expect(find.byType(WelcomeView), findsOneWidget);
   });
 }

@@ -73,8 +73,9 @@ class KeralaGuessingController extends GetxController with WidgetsBindingObserve
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
     prediction.value = repository.getKeralaPrediction();
-    // Preload interstitial ad so it is ready when user clicks VIP Number Watch
+    // Preload interstitial & rewarded ads so they are ready when navigating
     adService.loadInterstitialAd();
+    adService.loadRewardedAd();
     refreshPrediction();
   }
 
@@ -115,7 +116,7 @@ class KeralaGuessingController extends GetxController with WidgetsBindingObserve
     }
   }
 
-  /// Displays Google AdMob interstitial ad before navigating to VIP Number Watch
+  /// Displays Google AdMob rewarded ad before navigating to VIP Number Watch
   void goToVipWatch() {
     if (isNavigating.value) return;
     isNavigating.value = true;
@@ -123,7 +124,7 @@ class KeralaGuessingController extends GetxController with WidgetsBindingObserve
     sessionService.updateSelectedCountry('india');
     sessionService.updateSelectedSegment('kerala_dear');
 
-    adService.showInterstitialAd(
+    adService.showRewardedAd(
       onComplete: () {
         isNavigating.value = false;
         Get.toNamed(
@@ -136,8 +137,8 @@ class KeralaGuessingController extends GetxController with WidgetsBindingObserve
           },
           preventDuplicates: false,
         );
-        // Preload next interstitial ad
-        adService.loadInterstitialAd();
+        // Preload next rewarded ad
+        adService.loadRewardedAd();
       },
     );
   }

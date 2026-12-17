@@ -947,6 +947,7 @@ class AdminVipScreen extends StatelessWidget {
           TextFormField(
             controller: controller,
             textAlign: TextAlign.center,
+            keyboardType: TextInputType.text,
             style: isPairField
                 ? GoogleFonts.rajdhani(
                     fontSize: 20,

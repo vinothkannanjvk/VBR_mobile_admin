@@ -245,8 +245,6 @@ class ResultProofView extends GetView<ResultProofController> {
     final market = (proof['market'] ?? 'Draw Result').toString();
     final status = (proof['status'] ?? 'VERIFIED HIT').toString();
     final date = (proof['date'] ?? '').toString();
-    final predicted = (proof['predicted'] ?? '').toString();
-    final result = (proof['result'] ?? '').toString();
 
     Color badgeColor = AppColors.goldLight;
     if (proof['badgeColor'] is Color) {
@@ -326,47 +324,13 @@ class ResultProofView extends GetView<ResultProofController> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-
-          // Numbers Summary
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Predicted: ',
-                    style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
-                  ),
-                  Text(
-                    predicted,
-                    style: GoogleFonts.rajdhani(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.cyanNeon,
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                result,
-                style: GoogleFonts.rajdhani(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.goldLight,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            date,
-            style: GoogleFonts.poppins(fontSize: 10, color: const Color(0xFF6B82A8)),
-          ),
+          if (date.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              date,
+              style: GoogleFonts.poppins(fontSize: 10, color: const Color(0xFF6B82A8)),
+            ),
+          ],
 
           // Images Display (Supports multiple swipeable proof images)
           if (proofUrls.isNotEmpty) ...[

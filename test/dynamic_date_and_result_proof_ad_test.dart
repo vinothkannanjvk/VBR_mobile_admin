@@ -245,7 +245,13 @@ class _MockAdService implements IAdService {
   String get bannerAdUnitId => AdService.androidBannerTestId;
 
   @override
+  String get rewardedAdUnitId => AdService.androidRewardedTestId;
+
+  @override
   bool get isInterstitialLoaded => isAdLoaded;
+
+  @override
+  bool get isRewardedLoaded => isAdLoaded;
 
   @override
   Future<void> initialize() async {}
@@ -267,6 +273,24 @@ class _MockAdService implements IAdService {
     }
     if (isAdLoaded) {
       isAdLoaded = false;
+    }
+    onComplete();
+  }
+
+  @override
+  void loadRewardedAd() {
+    loadCallCount++;
+  }
+
+  @override
+  void showRewardedAd({
+    required VoidCallback onComplete,
+    void Function(RewardItem reward)? onUserEarnedReward,
+  }) {
+    showCallCount++;
+    if (holdCompletion) {
+      pendingOnComplete = onComplete;
+      return;
     }
     onComplete();
   }

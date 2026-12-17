@@ -18,9 +18,15 @@ class InitialBinding extends Bindings {
   @override
   void dependencies() {
     // Services
-    Get.lazyPut<IApiService>(() => ApiService(), fenix: true);
-    Get.lazyPut<IAdminApiService>(() => AdminApiService(), fenix: true);
-    Get.lazyPut<SessionService>(() => SessionService(), fenix: true);
+    if (!Get.isRegistered<IApiService>()) {
+      Get.put<IApiService>(ApiService(), permanent: true);
+    }
+    if (!Get.isRegistered<IAdminApiService>()) {
+      Get.lazyPut<IAdminApiService>(() => AdminApiService(), fenix: true);
+    }
+    if (!Get.isRegistered<SessionService>()) {
+      Get.put<SessionService>(SessionService(), permanent: true);
+    }
     Get.put<AdService>(AdService(), permanent: true);
     Get.lazyPut<IAdService>(() => Get.find<AdService>(), fenix: true);
 

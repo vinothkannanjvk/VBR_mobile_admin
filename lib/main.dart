@@ -2,13 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'app/bindings/admin_initial_binding.dart';
 import 'app/bindings/initial_binding.dart';
 import 'app/routes/admin_pages.dart';
 import 'app/routes/app_pages.dart';
 import 'app/theme/app_colors.dart';
 import 'app/theme/app_theme.dart';
+import 'core/services/ad_service.dart';
+import 'core/services/session_service.dart';
+import 'core/widgets/app_banner_ad_widget.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,13 +26,13 @@ void main() async {
       ),
     );
 
-    // Initialize Google Mobile Ads SDK for native mobile devices
-    try {
-      await MobileAds.instance.initialize();
-      debugPrint('[AdMob] Google Mobile Ads initialized successfully in main.');
-    } catch (e) {
-      debugPrint('[AdMob] Initialization skipped: $e');
-    }
+    // Pre-hydrate persisted mobile session before building UI so launch
+    // transitions cleanly without any Login flash.
+    final sessionService = Get.put<SessionService>(SessionService(), permanent: true);
+    await sessionService.restoreSession();
+
+    // Initialize Google Mobile Ads SDK for native mobile devices via shared idempotent initializer
+    await AdService.ensureSdkInitialized();
   }
 
   // Automatic platform detection:
@@ -101,6 +103,7 @@ class VbrMobileApp extends StatelessWidget {
       initialBinding: InitialBinding(),
       initialRoute: initialRoute ?? AppPages.INITIAL,
       getPages: AppPages.routes,
+      navigatorObservers: [appBannerRouteObserver],
       defaultTransition: Transition.cupertino,
       transitionDuration: const Duration(milliseconds: 300),
     );

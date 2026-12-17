@@ -372,4 +372,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2 / 7'), findsOneWidget);
   });
+
+  testWidgets('ResultProofView hides Predicted:/1st: labels and associated values across all countries while preserving images', (tester) async {
+    final resultsRepo = ResultsRepository(provider: ResultsProvider());
+    resultsRepo.addOrUpdateProof({
+      'id': 'proof-my',
+      'country': 'Malaysia',
+      'segment': 'mpt',
+      'market': 'Magnum / Toto / Damacai',
+      'date': '06 Dec 2026',
+      'predicted': 'Predicted: 9087',
+      'result': '1st: 9087',
+      'status': 'VERIFIED HIT',
+      'proofUrl': 'assets/images/logo.png',
+      'proofUrls': ['assets/images/logo.png'],
+    });
+    resultsRepo.addOrUpdateProof({
+      'id': 'proof-in',
+      'country': 'India',
+      'segment': 'kerala_dear',
+      'market': 'Kerala Dear',
+      'date': '06 Dec 2026',
+      'predicted': '372*',
+      'result': '1st: 372',
+      'status': 'VERIFIED HIT',
+      'proofUrl': 'assets/images/logo.png',
+      'proofUrls': ['assets/images/logo.png'],
+    });
+
+    final proofController = ResultProofController(repository: resultsRepo);
+    Get.put<ResultProofController>(proofController);
+
+    await tester.pumpWidget(const GetMaterialApp(home: ResultProofView()));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Predicted'), findsNothing);
+    expect(find.textContaining('1st:'), findsNothing);
+    expect(find.textContaining('9087'), findsNothing);
+    expect(find.textContaining('372'), findsNothing);
+    expect(find.text('Magnum / Toto / Damacai'), findsWidgets);
+    expect(find.text('Kerala Dear'), findsWidgets);
+  });
 }

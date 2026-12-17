@@ -33,10 +33,16 @@ class _TrackingAdService implements IAdService {
   String get bannerAdUnitId => 'test-banner';
 
   @override
+  String get rewardedAdUnitId => 'test-rewarded';
+
+  @override
   bool get isAdsEnabled => true;
 
   @override
   bool get isInterstitialLoaded => true;
+
+  @override
+  bool get isRewardedLoaded => true;
 
   @override
   void dispose() {}
@@ -51,6 +57,20 @@ class _TrackingAdService implements IAdService {
 
   @override
   void showInterstitialAd({required VoidCallback onComplete}) {
+    showCalls++;
+    onComplete();
+  }
+
+  @override
+  void loadRewardedAd() {
+    loadCalls++;
+  }
+
+  @override
+  void showRewardedAd({
+    required VoidCallback onComplete,
+    void Function(RewardItem reward)? onUserEarnedReward,
+  }) {
     showCalls++;
     onComplete();
   }

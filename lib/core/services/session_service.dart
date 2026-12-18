@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:get/get.dart';
 import '../../app/routes/app_routes.dart';
 import '../../data/models/auth_model.dart';
+import 'push_notification_service.dart';
 import 'session_storage.dart';
 
 class SessionService extends GetxService {
@@ -40,6 +42,13 @@ class SessionService extends GetxService {
     }
 
     await _persistCurrentSession();
+    _syncPushToken();
+  }
+
+  void _syncPushToken() {
+    if (!Get.testMode && Get.isRegistered<PushNotificationService>()) {
+      unawaited(Get.find<PushNotificationService>().syncCurrentToken());
+    }
   }
 
   Future<void> _persistCurrentSession() async {
@@ -116,11 +125,13 @@ class SessionService extends GetxService {
       );
     }
     await _persistCurrentSession();
+    _syncPushToken();
   }
 
   void updateSelectedCountry(String country) {
     selectedCountry.value = country.toLowerCase();
     storage.write('selectedCountry', country.toLowerCase());
+    _syncPushToken();
   }
 
   void updateSelectedSegment(String segment) {

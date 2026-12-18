@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/push_notification_service.dart';
 import '../../../core/services/session_service.dart';
 
 class SplashController extends GetxController {
@@ -57,6 +58,12 @@ class SplashController extends GetxController {
         unawaited(_refreshTokenInBackground());
       } else {
         Get.offNamed(AppRoutes.welcome);
+      }
+
+      if (Get.isRegistered<PushNotificationService>() &&
+          Get.find<PushNotificationService>()
+              .consumePendingNotificationsNavigation()) {
+        Get.toNamed(AppRoutes.notifications);
       }
     } finally {
       isLoading.value = false;

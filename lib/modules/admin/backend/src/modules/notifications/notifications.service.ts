@@ -1,12 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Notification, NotificationStatus, Prisma } from '@prisma/client';
 import { buildPaginationMeta } from '../../common/dto/pagination-query.dto';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateNotificationDto, NotificationsQueryDto } from './dto/notifications.dto';
+import { CreateNotificationDto, NotificationsQueryDto, RegisterDeviceTokenDto } from './dto/notifications.dto';
+import { FcmService } from './fcm.service';
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(NotificationsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly fcmService?: FcmService,
+  ) {}
 
   private serializeNotification(item: Notification) {
     return {
@@ -145,7 +151,33 @@ export class NotificationsService {
       },
     });
 
+    if (!isScheduled && this.fcmService) {
+      try {
+        const pushResult = await this.fcmService.sendNotificationToAudience(created);
+        return {
+          ...this.serializeNotification(created),
+          pushDelivery: pushResult,
+        };
+      } catch (err) {
+        this.logger.error('Failed to dispatch FCM push notification', err as Error);
+      }
+    }
+
     return this.serializeNotification(created);
+  }
+
+  async registerDeviceToken(dto: RegisterDeviceTokenDto) {
+    if (this.fcmService) {
+      return this.fcmService.registerDeviceToken(dto);
+    }
+    return { registered: false };
+  }
+
+  async unregisterDeviceToken(token: string) {
+    if (this.fcmService) {
+      return this.fcmService.unregisterDeviceToken(token);
+    }
+    return { unregistered: false };
   }
 
   async remove(id: string) {

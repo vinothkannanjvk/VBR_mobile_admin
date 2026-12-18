@@ -36,6 +36,30 @@ class AppProvider {
     }
   }
 
+  Future<bool> registerDeviceToken({
+    required String token,
+    String platform = 'android',
+    String? country,
+    String? userId,
+  }) async {
+    if (apiService == null || token.trim().isEmpty) return false;
+    try {
+      final res = await apiService!.postRequest(
+        '${ApiConstants.notificationsEndpoint}/device-token',
+        {
+          'token': token.trim(),
+          'platform': platform,
+          if (country != null && country.trim().isNotEmpty)
+            'country': country.trim().toLowerCase(),
+          if (userId != null && userId.trim().isNotEmpty) 'userId': userId.trim(),
+        },
+      );
+      return res.isOk && !res.hasError;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Map<String, dynamic> getUserProfile() {
     if (Get.isRegistered<SessionService>()) {
       final user = Get.find<SessionService>().currentUser.value;

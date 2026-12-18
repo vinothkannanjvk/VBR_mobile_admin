@@ -9,6 +9,8 @@ import 'app/routes/app_pages.dart';
 import 'app/theme/app_colors.dart';
 import 'app/theme/app_theme.dart';
 import 'core/services/ad_service.dart';
+import 'core/services/api_service.dart';
+import 'core/services/push_notification_service.dart';
 import 'core/services/session_service.dart';
 import 'core/widgets/app_banner_ad_widget.dart';
 
@@ -30,6 +32,14 @@ void main() async {
     // transitions cleanly without any Login flash.
     final sessionService = Get.put<SessionService>(SessionService(), permanent: true);
     await sessionService.restoreSession();
+
+    // Register API service & initialize Firebase Cloud Messaging push notifications
+    Get.put<IApiService>(ApiService(), permanent: true);
+    final pushService = Get.put<PushNotificationService>(
+      PushNotificationService(),
+      permanent: true,
+    );
+    await pushService.initialize();
 
     // Initialize Google Mobile Ads SDK for native mobile devices via shared idempotent initializer
     await AdService.ensureSdkInitialized();

@@ -65,7 +65,10 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
     super.onClose();
   }
 
-  Future<void> loadNotifications({bool showLoading = true}) async {
+  Future<void> loadNotifications({
+    bool showLoading = true,
+    bool showPushAlert = true,
+  }) async {
     if (isLoading.value && !showLoading) return;
     final gen = ++_loadGeneration;
     if (showLoading || notifications.isEmpty) {
@@ -76,7 +79,7 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
       final country = sessionService?.selectedCountry.value;
       final live = await repository.fetchNotifications(country: country);
       if (gen != _loadGeneration) return;
-      if (notifications.isNotEmpty && live.isNotEmpty) {
+      if (showPushAlert && notifications.isNotEmpty && live.isNotEmpty) {
         final existingIds = notifications.map((e) => e.id).toSet();
         final newItems = live.where((e) => !existingIds.contains(e.id)).toList();
         if (newItems.isNotEmpty) {
@@ -95,8 +98,8 @@ class NotificationsController extends GetxController with WidgetsBindingObserver
     }
   }
 
-  Future<void> refreshNotifications() async {
-    await loadNotifications(showLoading: false);
+  Future<void> refreshNotifications({bool showPushAlert = true}) async {
+    await loadNotifications(showLoading: false, showPushAlert: showPushAlert);
   }
 
   Future<void> markAsRead(String id) async {

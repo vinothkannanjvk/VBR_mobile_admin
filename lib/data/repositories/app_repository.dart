@@ -14,6 +14,19 @@ class AppRepository {
   Future<bool> markNotificationAsRead(String id) =>
       provider.markNotificationAsRead(id);
 
+  Future<bool> registerDeviceToken({
+    required String token,
+    String platform = 'android',
+    String? country,
+    String? userId,
+  }) =>
+      provider.registerDeviceToken(
+        token: token,
+        platform: platform,
+        country: country,
+        userId: userId,
+      );
+
   Map<String, dynamic> getUserProfile() => provider.getUserProfile();
 
   List<String> getTerms() => provider.getTerms();

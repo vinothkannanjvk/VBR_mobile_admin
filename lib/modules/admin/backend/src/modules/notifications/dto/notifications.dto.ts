@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { NotificationStatus } from '@prisma/client';
-import { IsBoolean, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 
 export class NotificationsQueryDto extends PaginationQueryDto {
@@ -65,4 +65,37 @@ export class CreateNotificationDto {
   @IsOptional()
   @IsString()
   iconColor?: string = '#FFD54F';
+}
+
+export class RegisterDeviceTokenDto {
+  @ApiProperty({ description: 'Firebase Cloud Messaging registration token' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(512)
+  token!: string;
+
+  @ApiPropertyOptional({ example: 'android', enum: ['android', 'ios'], default: 'android' })
+  @IsOptional()
+  @IsIn(['android', 'ios'])
+  platform?: 'android' | 'ios' = 'android';
+
+  @ApiPropertyOptional({ example: 'malaysia' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  country?: string;
+
+  @ApiPropertyOptional({ description: 'Optional logged-in user ID' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  userId?: string;
+}
+
+export class UnregisterDeviceTokenDto {
+  @ApiProperty({ description: 'Firebase Cloud Messaging registration token' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(512)
+  token!: string;
 }

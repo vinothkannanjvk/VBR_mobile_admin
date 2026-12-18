@@ -62,6 +62,7 @@ model User {
   loginLogs            UserLoginLog[]
   sentNotifications    Notification[]
   activityLogs         AdminActivityLog[]
+  deviceTokens         DeviceToken[]
 
   @@index([role])
   @@index([lastLoginAt])
@@ -302,4 +303,23 @@ model UploadedAsset {
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@map("uploaded_assets")
+}
+
+model DeviceToken {
+  id         String   @id @default(uuid())
+  token      String   @unique
+  platform   String   @default("android")
+  country    String?
+  userId     String?  @map("user_id")
+  isActive   Boolean  @default(true) @map("is_active")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([platform, isActive])
+  @@index([country, isActive])
+  @@index([userId])
+  @@map("device_tokens")
 }

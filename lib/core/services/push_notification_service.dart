@@ -286,21 +286,43 @@ class PushNotificationService extends GetxService {
     RemoteMessage message, {
     bool fromTerminatedState = false,
   }) {
+    final notificationId =
+        message.data['notificationId']?.toString().trim() ?? '';
+    _markNotificationTappedRead(notificationId);
     final targetRoute = _resolveRouteFromData(message.data);
     _navigateOrDefer(targetRoute, forceDefer: fromTerminatedState);
   }
 
   void handlePayloadTap(String? payload) {
     String targetRoute = AppRoutes.notifications;
+    String notificationId = '';
     if (payload != null && payload.trim().isNotEmpty) {
       try {
         final decoded = jsonDecode(payload);
         if (decoded is Map) {
+          notificationId =
+              decoded['notificationId']?.toString().trim() ?? '';
           targetRoute = _resolveRouteFromData(decoded);
         }
       } catch (_) {}
     }
+    _markNotificationTappedRead(notificationId);
     _navigateOrDefer(targetRoute);
+  }
+
+  void _markNotificationTappedRead(String notificationId) {
+    final cleanId = notificationId.trim();
+    if (cleanId.isEmpty) return;
+
+    if (Get.isRegistered<SessionService>()) {
+      unawaited(Get.find<SessionService>().markNotificationRead(cleanId));
+    }
+    if (Get.isRegistered<NotificationsController>()) {
+      unawaited(Get.find<NotificationsController>().markAsRead(cleanId));
+    } else if (Get.isRegistered<IApiService>()) {
+      final provider = AppProvider(apiService: Get.find<IApiService>());
+      unawaited(provider.markNotificationAsRead(cleanId));
+    }
   }
 
   String _resolveRouteFromData(Map data) {

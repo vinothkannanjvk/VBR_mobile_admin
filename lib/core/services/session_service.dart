@@ -19,6 +19,67 @@ class SessionService extends GetxService {
   final RxnString accessToken = RxnString();
   final RxnString refreshToken = RxnString();
 
+  static const String _readNotificationIdsKey = 'readNotificationIds';
+  static const int _maxStoredReadNotificationIds = 500;
+  final Set<String> readNotificationIds = <String>{};
+  Future<void>? _readNotificationsLoadFuture;
+
+  Future<void> ensureReadNotificationsLoaded() {
+    return _readNotificationsLoadFuture ??= _loadReadNotifications();
+  }
+
+  Future<void> _loadReadNotifications() async {
+    try {
+      final raw = await storage.read(_readNotificationIdsKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          for (final item in decoded) {
+            final clean = item?.toString().trim() ?? '';
+            if (clean.isNotEmpty) {
+              readNotificationIds.add(clean);
+            }
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  bool isNotificationRead(String id) {
+    final clean = id.trim();
+    if (clean.isEmpty) return false;
+    return readNotificationIds.contains(clean);
+  }
+
+  Future<void> markNotificationsRead(Iterable<String> ids) async {
+    var added = false;
+    for (final rawId in ids) {
+      final clean = rawId.trim();
+      if (clean.isNotEmpty && readNotificationIds.add(clean)) {
+        added = true;
+      }
+    }
+    await ensureReadNotificationsLoaded();
+    for (final rawId in ids) {
+      final clean = rawId.trim();
+      if (clean.isNotEmpty && readNotificationIds.add(clean)) {
+        added = true;
+      }
+    }
+    if (!added) return;
+    while (readNotificationIds.length > _maxStoredReadNotificationIds) {
+      readNotificationIds.remove(readNotificationIds.first);
+    }
+    try {
+      await storage.write(
+        _readNotificationIdsKey,
+        jsonEncode(readNotificationIds.toList()),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> markNotificationRead(String id) => markNotificationsRead([id]);
+
   Future<void> saveSession({
     required UserModel user,
     String? country,
@@ -73,6 +134,7 @@ class SessionService extends GetxService {
   }
 
   Future<bool> restoreSession() async {
+    await ensureReadNotificationsLoaded();
     try {
       final loggedInStr = await storage.read('isLoggedIn');
       if (loggedInStr != 'true') {
@@ -148,6 +210,12 @@ class SessionService extends GetxService {
     selectedSegment.value = null;
     try {
       await storage.clear();
+      if (readNotificationIds.isNotEmpty) {
+        await storage.write(
+          _readNotificationIdsKey,
+          jsonEncode(readNotificationIds.toList()),
+        );
+      }
     } catch (_) {}
   }
 

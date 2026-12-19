@@ -295,7 +295,7 @@ void main() {
 
     Get.put<IApiService>(stubApi, permanent: true);
     Get.put<IAdService>(adService, permanent: true);
-    Get.put<SessionService>(SessionService(), permanent: true);
+    Get.put<SessionService>(SessionService()..isLoggedIn.value = true, permanent: true);
 
     final predProvider = PredictionProvider(apiService: stubApi);
     Get.put<PredictionProvider>(predProvider, permanent: true);

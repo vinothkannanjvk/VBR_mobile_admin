@@ -5,7 +5,6 @@ import '../theme/app_theme.dart';
 import '../widgets/background_scaffold.dart';
 import '../widgets/app_top_bar.dart';
 import '../widgets/country_flag.dart';
-import 'side_menu_drawer.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -13,9 +12,10 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BackgroundScaffold(
-      drawer: const SideMenuDrawer(currentRoute: '/welcome'),
+      hasDrawer: false,
       appBar: AppTopBar(
         showBackButton: true,
+        showMenuButton: false,
         onBack: () => Navigator.pushReplacementNamed(context, '/splash'),
       ),
       body: SafeArea(

@@ -4,8 +4,11 @@ import 'package:get/get.dart';
 import 'package:vbr/app/bindings/initial_binding.dart';
 import 'package:vbr/app/routes/app_pages.dart';
 import 'package:vbr/app/routes/app_routes.dart';
+import 'package:vbr/core/services/session_service.dart';
+import 'package:vbr/data/models/auth_model.dart';
 import 'package:vbr/modules/country_home/views/country_home_view.dart';
 import 'package:vbr/modules/side_menu/views/side_menu_view.dart';
+import 'package:vbr/modules/welcome/views/welcome_view.dart';
 
 void main() {
   setUp(() {
@@ -19,6 +22,7 @@ void main() {
   });
 
   testWidgets('Side menu contains Country Selection above Settings and navigates correctly', (WidgetTester tester) async {
+    Get.find<SessionService>().isLoggedIn.value = true;
     await tester.pumpWidget(
       GetMaterialApp(
         initialRoute: AppRoutes.sideMenu,
@@ -72,6 +76,7 @@ void main() {
   });
 
   testWidgets('Hamburger menu button opens the side menu drawer from the left', (WidgetTester tester) async {
+    Get.find<SessionService>().isLoggedIn.value = true;
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -120,5 +125,76 @@ void main() {
 
     expect(Get.currentRoute, AppRoutes.privacy);
     expect(find.text('Privacy Policy'), findsWidgets);
+  });
+
+  testWidgets('Side menu icon is hidden on pre-login screens, visible after login, and hidden automatically on logout', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final session = Get.find<SessionService>();
+    expect(session.isLoggedIn.value, isFalse);
+
+    // 1. Pre-login screens: Welcome, Login, Signup, Forgot Password, Terms, Privacy
+    for (final route in [
+      AppRoutes.welcome,
+      AppRoutes.login,
+      AppRoutes.signup,
+      AppRoutes.forgotPassword,
+      AppRoutes.terms,
+      AppRoutes.privacy,
+    ]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.pumpWidget(
+        GetMaterialApp(
+          key: ValueKey('pre-$route'),
+          initialRoute: route,
+          getPages: AppPages.routes,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byIcon(Icons.menu_rounded),
+        findsNothing,
+        reason: 'Side menu icon must be hidden on pre-login route $route',
+      );
+    }
+
+    // 2. User logs in -> side menu icon appears on post-login screen
+    await session.saveSession(
+      user: const UserModel(id: 'u1', name: 'Test User', email: 'u@vbr.com', phone: '123456'),
+      country: 'malaysia',
+      token: 'jwt-token',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pumpWidget(
+      GetMaterialApp(
+        key: const ValueKey('post-login-home'),
+        initialRoute: AppRoutes.countryHome,
+        getPages: AppPages.routes,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+
+    // 3. Logout clears session -> side menu icon hides automatically & WelcomeView has no menu icon
+    await session.clearSession();
+    await tester.pump();
+    expect(find.byIcon(Icons.menu_rounded), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pumpWidget(
+      GetMaterialApp(
+        key: const ValueKey('post-logout-welcome'),
+        initialRoute: AppRoutes.welcome,
+        getPages: AppPages.routes,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomeView), findsOneWidget);
+    expect(find.byIcon(Icons.menu_rounded), findsNothing);
   });
 }

@@ -137,5 +137,45 @@ void main() {
         'userId': 'u-1',
       });
     });
+
+    test('tapping foreground or terminated push notification persists notificationId as read', () async {
+      final storage = MemorySessionStorage();
+      final session = SessionService(storage: storage);
+      Get.put<SessionService>(session, permanent: true);
+
+      final navigatedRoutes = <String>[];
+      final service = PushNotificationService(
+        navigatorOverride: navigatedRoutes.add,
+      );
+
+      // Foreground payload tap
+      Get.routing.current = AppRoutes.selectCountry;
+      service.handlePayloadTap(
+        jsonEncode({'notificationId': 'push-fg-1', 'route': AppRoutes.notifications}),
+      );
+      expect(session.isNotificationRead('push-fg-1'), isTrue);
+      expect(navigatedRoutes, [AppRoutes.notifications]);
+
+      // Terminated remote message tap
+      service.handleRemoteMessageTap(
+        RemoteMessage(
+          messageId: 'm-term',
+          data: const {'notificationId': 'push-term-2', 'route': '/notifications'},
+        ),
+        fromTerminatedState: true,
+      );
+      expect(session.isNotificationRead('push-term-2'), isTrue);
+      expect(service.hasPendingNotificationsNavigation, isTrue);
+
+      // Allow unawaited async storage writes triggered by push tap handlers to flush
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      // Verify persisted across fresh SessionService restoreSession()
+      final restartedSession = SessionService(storage: storage);
+      await restartedSession.restoreSession();
+      expect(restartedSession.isNotificationRead('push-fg-1'), isTrue);
+      expect(restartedSession.isNotificationRead('push-term-2'), isTrue);
+    });
   });
 }

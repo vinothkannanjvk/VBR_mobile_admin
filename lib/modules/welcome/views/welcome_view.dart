@@ -15,8 +15,10 @@ class WelcomeView extends GetView<WelcomeController> {
   @override
   Widget build(BuildContext context) {
     return BackgroundScaffold(
+      hasDrawer: false,
       appBar: AppTopBar(
         showBackButton: true,
+        showMenuButton: false,
         onBack: controller.goBack,
       ),
       body: SafeArea(

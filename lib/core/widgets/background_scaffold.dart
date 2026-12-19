@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../app/theme/app_colors.dart';
 import '../../modules/side_menu/views/side_menu_view.dart';
+import '../services/session_service.dart';
 import 'app_banner_ad_widget.dart';
 
 class BackgroundScaffold extends StatelessWidget {
@@ -32,11 +33,19 @@ class BackgroundScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (hasDrawer && Get.isRegistered<SessionService>()) {
+      final session = Get.find<SessionService>();
+      return Obx(() => _buildScaffold(context, allowDrawer: session.isLoggedIn.value));
+    }
+    return _buildScaffold(context, allowDrawer: false);
+  }
+
+  Widget _buildScaffold(BuildContext context, {required bool allowDrawer}) {
     return Scaffold(
       key: scaffoldKey,
       backgroundColor: AppColors.bgDarkBottom,
       appBar: appBar,
-      drawer: hasDrawer
+      drawer: (hasDrawer && allowDrawer)
           ? (drawer ?? SideMenuView(isDrawer: true, currentRoute: currentRoute ?? Get.currentRoute))
           : null,
       bottomNavigationBar: bottomNavigationBar ??

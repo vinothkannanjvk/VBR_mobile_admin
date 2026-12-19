@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../app/routes/app_routes.dart';
 import '../../app/theme/app_colors.dart';
+import '../services/session_service.dart';
 import 'vbr_logo.dart';
 
 class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
@@ -86,36 +87,49 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
 
-            // Right Trailing: Hamburger Menu Button or Custom Trailing
+            // Right Trailing: Hamburger Menu Button (only when logged in) or Custom Trailing
             SizedBox(
               width: 44,
               height: 44,
-              child: customTrailing ??
-                  (showMenuButton
-                      ? Builder(
-                          builder: (innerContext) => IconButton(
-                            icon: const Icon(
-                              Icons.menu_rounded,
-                              color: AppColors.goldLight,
-                              size: 24,
-                            ),
-                            padding: EdgeInsets.zero,
-                            tooltip: 'Menu',
-                            onPressed: onMenu ?? () {
-                              final scaffold = Scaffold.maybeOf(innerContext);
-                              if (scaffold != null && scaffold.hasDrawer) {
-                                scaffold.openDrawer();
-                              } else {
-                                Get.toNamed(AppRoutes.sideMenu);
-                              }
-                            },
-                          ),
-                        )
-                      : const SizedBox.shrink()),
+              child: customTrailing ?? _buildTrailingMenuButton(),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildTrailingMenuButton() {
+    if (!showMenuButton) {
+      return const SizedBox.shrink();
+    }
+    if (!Get.isRegistered<SessionService>()) {
+      return const SizedBox.shrink();
+    }
+    final session = Get.find<SessionService>();
+    return Obx(() {
+      if (!session.isLoggedIn.value) {
+        return const SizedBox.shrink();
+      }
+      return Builder(
+        builder: (innerContext) => IconButton(
+          icon: const Icon(
+            Icons.menu_rounded,
+            color: AppColors.goldLight,
+            size: 24,
+          ),
+          padding: EdgeInsets.zero,
+          tooltip: 'Menu',
+          onPressed: onMenu ?? () {
+            final scaffold = Scaffold.maybeOf(innerContext);
+            if (scaffold != null && scaffold.hasDrawer) {
+              scaffold.openDrawer();
+            } else {
+              Get.toNamed(AppRoutes.sideMenu);
+            }
+          },
+        ),
+      );
+    });
   }
 }

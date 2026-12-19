@@ -22,7 +22,10 @@ class AppProvider {
     }
     final list = ApiService.unwrapList(res.body);
     return list
-        .map((e) => NotificationModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map((e) => NotificationModel.fromJson(
+              Map<String, dynamic>.from(e as Map),
+              country: country,
+            ))
         .toList();
   }
 
